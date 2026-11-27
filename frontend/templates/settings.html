@@ -1,0 +1,147 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}School settings · {{ school.name }}{% endblock %}
+{% block page_title %}School settings{% endblock %}
+{% block crumbs %}System · Settings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>School profile</h1><p>These details appear on every report card and in the teacher portal.</p></div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/grading/">{% icon "grading" %} Grading scale</a>
+    <a class="btn btn-outline" href="/connect/">{% icon "connect" %} Connection</a>
+    <a class="btn btn-outline" href="/help/">{% icon "book" %} Help</a>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); align-items:start">
+  <form method="post" class="card card-pad" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger mb-2">{{ form.non_field_errors.0 }}</div>{% endif %}
+    <div class="form-grid">
+      {% for field in form %}
+        <div class="field {% if field.name == 'address' or field.name == 'report_footer_note' %}full{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">{% icon "check" %} Save settings</button></div>
+  </form>
+
+  <div class="stack" id="logo">
+    <div class="card">
+      <div class="card-head"><h2>School logo</h2><span class="small muted">{{ logo_assets|length }} saved</span></div>
+      <div class="card-body">
+        <div class="logo-current">
+          {% if school.logo %}
+            <img src="/branding/logo/?v={{ school.updated_at|date:'U' }}" alt="Current school logo">
+          {% else %}
+            <div class="logo-blank">{{ app_mark }}</div>
+          {% endif %}
+          <div class="small muted">
+            {% if school.logo %}This logo is on report cards, the sign-in page and the administrator portal.{% else %}No logo yet. Upload one below.{% endif %}
+          </div>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="mt-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="upload_logo">
+          <div class="field">
+            <label for="logo_file">Upload another logo</label>
+            <input class="input" type="file" name="logo_file" id="logo_file" accept="image/png,image/jpeg,image/gif" required>
+            <div class="help">PNG or JPG up to 4 MB. It becomes the active logo immediately.</div>
+          </div>
+          <div class="field">
+            <label for="logo_label">Name it (optional)</label>
+            <input class="input" type="text" name="logo_label" id="logo_label" maxlength="80" placeholder="For example: Anniversary logo">
+          </div>
+          <button class="btn btn-navy" type="submit">{% icon "upload" %} Upload and use</button>
+        </form>
+
+        {% if logo_assets %}
+          <div class="logo-grid mt-2">
+            {% for logo in logo_assets %}
+              <div class="logo-tile {% if school.logo.name == logo.image.name %}active{% endif %}">
+                <img src="/media/{{ logo.image.name }}" alt="{{ logo.label|default:'Logo' }}">
+                <div class="logo-meta">
+                  <strong>{{ logo.label|default:"School logo" }}</strong>
+                  <span>{{ logo.created_at|date:"d M Y" }}</span>
+                </div>
+                <div class="logo-actions">
+                  {% if school.logo.name == logo.image.name %}
+                    <span class="badge badge-active">In use</span>
+                  {% else %}
+                    <form method="post" class="inline-form">{% csrf_token %}
+                      <input type="hidden" name="action" value="use_logo">
+                      <input type="hidden" name="logo_id" value="{{ logo.pk }}">
+                      <button class="btn btn-outline btn-sm" type="submit">Use this</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" class="inline-form">{% csrf_token %}
+                    <input type="hidden" name="action" value="rotate_logo">
+                    <input type="hidden" name="logo_id" value="{{ logo.pk }}">
+                    <button class="btn btn-ghost btn-sm" type="submit" title="Rotate 90° clockwise">Rotate 90°</button>
+                  </form>
+                  <form method="post" class="inline-form" data-confirm="Remove this saved logo?">{% csrf_token %}
+                    <input type="hidden" name="action" value="delete_logo">
+                    <input type="hidden" name="logo_id" value="{{ logo.pk }}">
+                    <button class="btn btn-ghost btn-sm" type="submit">Remove</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+          <p class="small muted mt-2" style="margin-bottom:0">Keep several logos — for example a normal one and a celebration one — and click <strong>Use this</strong> whenever you want to switch.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card" id="signup">
+      <div class="card-head">
+        <h2>Teacher sign-up</h2>
+        <span class="badge {% if school.teacher_signup_code_hash %}badge-active{% else %}badge-inactive{% endif %}">
+          {% if school.teacher_signup_code_hash %}On{% else %}Off{% endif %}
+        </span>
+      </div>
+      <div class="card-body">
+        <p class="small" style="margin-top:0">
+          When sign-up is on, a teacher opens <span class="code">/m/join/</span> on her phone (or taps
+          <strong>New teacher? Create your account</strong> on the sign-in page), enters her name, a password and the
+          school code, then ticks every class and subject she teaches. A record sheet is created for each subject immediately.
+        </p>
+        <p class="small muted">
+          The code is stored only as a hash and is shown once, right after you generate it. Every teacher uses the same
+          code; create a new one if it spreads outside the school.
+        </p>
+        <div class="btn-row">
+          <form method="post" class="inline-form">{% csrf_token %}
+            <input type="hidden" name="action" value="generate_signup_code">
+            <button class="btn btn-sm" type="submit">{% if school.teacher_signup_code_hash %}Create a new code{% else %}Create sign-up code{% endif %}</button>
+          </form>
+          {% if school.teacher_signup_code_hash %}
+            <form method="post" class="inline-form">{% csrf_token %}
+              <input type="hidden" name="action" value="disable_signup">
+              <button class="btn btn-ghost btn-sm" type="submit">Turn off</button>
+            </form>
+          {% endif %}
+        </div>
+        {% if not school.teacher_signup_code_hash %}
+          <p class="small muted" style="margin-bottom:0">Sign-up is off. Only accounts created by the administrator can sign in.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>System</h2></div>
+      <div class="card-body">
+        <div class="stat-line"><span>Application</span><span class="v">{{ app_name }}</span></div>
+        <div class="stat-line"><span>Version</span><span class="v">{{ app_version }}</span></div>
+        <div class="stat-line"><span>Mode</span><span class="v">Offline LAN</span></div>
+        <div class="stat-line"><span>Data location</span><span class="v small">C:\ProgramData\SchoolResult</span></div>
+        <a class="btn btn-outline btn-sm mt-2" href="/backups/">Backup now</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

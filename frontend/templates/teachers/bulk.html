@@ -1,0 +1,131 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Add many teachers · {{ school.name }}{% endblock %}
+{% block page_title %}Add many teachers{% endblock %}
+{% block crumbs %}People · Teachers · Add many{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Add your teaching staff at once</h1>
+    <p>Each teacher gets a username and a temporary password. They sign in on their phone at <span class="code">/m/</span> and change the password.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/teachers/add/">{% icon "plus" %} Add one teacher</a>
+    <a class="btn btn-ghost" href="/teachers/import/">{% icon "upload" %} Use Excel instead</a>
+  </div>
+</div>
+
+{% if problems %}
+  <div class="alert alert-warn mb-2">
+    <strong>These rows were not saved:</strong>
+    <ul style="margin:8px 0 0;padding-left:18px">
+      {% for row, message in problems %}<li>{{ row }} — {{ message }}</li>{% endfor %}
+    </ul>
+    <p class="small" style="margin:8px 0 0">Correct them below and submit again.</p>
+  </div>
+{% endif %}
+
+<form method="post" id="bulk-form" class="card" novalidate>
+  {% csrf_token %}
+  <div class="card-head">
+    <h2>Teachers</h2>
+    <span class="small muted">Usernames are suggested automatically when left blank.</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data bulk-table">
+      <thead>
+        <tr>
+          <th class="row-no">#</th>
+          <th>First name *</th>
+          <th>Surname *</th>
+          <th>Phone</th>
+          <th>Email</th>
+          <th>Username (optional)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="bulk-rows">
+        {% for row in rows %}
+          <tr>
+            <td class="row-no"></td>
+            <td><input class="input" name="first_name" value="{{ row.first_name }}" aria-label="First name"></td>
+            <td><input class="input" name="last_name" value="{{ row.last_name }}" aria-label="Surname"></td>
+            <td><input class="input" name="phone" value="{{ row.phone }}" aria-label="Phone"></td>
+            <td><input class="input" type="email" name="email" value="{{ row.email }}" aria-label="Email"></td>
+            <td><input class="input" name="username" value="{{ row.username }}" aria-label="Username" placeholder="automatic"></td>
+            <td><button class="btn btn-ghost btn-sm remove-row" type="button" title="Remove this line">✕</button></td>
+          </tr>
+        {% endfor %}
+        {% if not rows %}
+          {% for i in "12345" %}
+            <tr>
+              <td class="row-no"></td>
+              <td><input class="input" name="first_name" aria-label="First name"></td>
+              <td><input class="input" name="last_name" aria-label="Surname"></td>
+              <td><input class="input" name="phone" aria-label="Phone"></td>
+              <td><input class="input" type="email" name="email" aria-label="Email"></td>
+              <td><input class="input" name="username" aria-label="Username" placeholder="automatic"></td>
+              <td><button class="btn btn-ghost btn-sm remove-row" type="button" title="Remove this line">✕</button></td>
+            </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-body flex between flex-wrap" style="border-top:1px solid var(--line)">
+    <div class="btn-row">
+      <button class="btn btn-outline btn-sm" type="button" id="add-five">{% icon "plus" %} Add 5 more rows</button>
+      <button class="btn btn-outline btn-sm" type="button" id="add-one">Add 1 row</button>
+      <span class="small muted"><span id="row-count">0</span> lines ready</span>
+    </div>
+    <button class="btn" type="submit">{% icon "check" %} Create teacher logins</button>
+  </div>
+</form>
+
+<template id="row-template">
+  <tr>
+    <td class="row-no"></td>
+    <td><input class="input" name="first_name" aria-label="First name"></td>
+    <td><input class="input" name="last_name" aria-label="Surname"></td>
+    <td><input class="input" name="phone" aria-label="Phone"></td>
+    <td><input class="input" type="email" name="email" aria-label="Email"></td>
+    <td><input class="input" name="username" aria-label="Username" placeholder="automatic"></td>
+    <td><button class="btn btn-ghost btn-sm remove-row" type="button" title="Remove this line">✕</button></td>
+  </tr>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var body = document.getElementById('bulk-rows');
+  var template = document.getElementById('row-template');
+  var counter = document.getElementById('row-count');
+  function renumber() {
+    var rows = body.querySelectorAll('tr');
+    rows.forEach(function (row, index) { row.querySelector('.row-no').textContent = index + 1; });
+    counter.textContent = rows.length;
+  }
+  function addRows(count) {
+    for (var i = 0; i < count; i += 1) { body.appendChild(template.content.cloneNode(true)); }
+    renumber();
+    var inputs = body.querySelectorAll('input[name=first_name]');
+    if (inputs.length) { inputs[inputs.length - (count > 0 ? count : 1)].focus(); }
+  }
+  document.getElementById('add-five').addEventListener('click', function () { addRows(5); });
+  document.getElementById('add-one').addEventListener('click', function () { addRows(1); });
+  body.addEventListener('click', function (event) {
+    if (event.target.classList.contains('remove-row')) {
+      var rows = body.querySelectorAll('tr');
+      if (rows.length > 1) {
+        event.target.closest('tr').remove();
+      } else {
+        event.target.closest('tr').querySelectorAll('input').forEach(function (field) { field.value = ''; });
+      }
+      renumber();
+    }
+  });
+  renumber();
+})();
+</script>
+{% endblock %}

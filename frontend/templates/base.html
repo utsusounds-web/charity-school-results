@@ -1,0 +1,116 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b2545">
+  <title>{% block title %}{{ school.name|default:app_name }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      {% if school.logo %}<img src="/branding/logo/?v={{ school.updated_at|date:'U' }}" alt="{{ school.name }} logo">{% else %}<div class="mark">{{ app_mark }}</div>{% endif %}
+      <div>
+        <strong>{{ school.name|default:app_name }}</strong>
+        <span>{% if active_term %}{{ active_term.name }} · {{ active_term.session.name }}{% else %}Offline result system{% endif %}</span>
+      </div>
+    </div>
+
+    <a class="nav-item {% if request.path == '/' %}active{% endif %}" href="/" data-tour="dashboard">{% icon "dashboard" %} Dashboard</a>
+
+    <div class="nav-label">People</div>
+    <a class="nav-item {% if '/students/' in request.path %}active{% endif %}" href="/students/" data-tour="students">{% icon "students" %} Students</a>
+    <a class="nav-item {% if '/teachers/' in request.path %}active{% endif %}" href="/teachers/" data-tour="teachers">{% icon "teachers" %} Teachers</a>
+
+    <div class="nav-label">Academics</div>
+    <a class="nav-item {% if '/academics/sessions/' in request.path %}active{% endif %}" href="/academics/sessions/" data-tour="sessions">{% icon "clock" %} Sessions &amp; terms</a>
+    <a class="nav-item {% if '/academics/classes/' in request.path %}active{% endif %}" href="/academics/classes/">{% icon "layers" %} Classes &amp; arms</a>
+    <a class="nav-item {% if '/academics/subjects/' in request.path %}active{% endif %}" href="/academics/subjects/">{% icon "book" %} Subjects</a>
+    <a class="nav-item {% if '/academics/assignments/' in request.path %}active{% endif %}" href="/academics/assignments/" data-tour="assignments">{% icon "user" %} Teacher allocations</a>
+
+    <div class="nav-label">Results</div>
+    <a class="nav-item {% if '/assessments/' in request.path %}active{% endif %}" href="/assessments/">{% icon "assessments" %} Assessments</a>
+    <a class="nav-item {% if '/grading/' in request.path %}active{% endif %}" href="/grading/">{% icon "grading" %} Grading scale</a>
+    <a class="nav-item {% if '/score-sheets/' in request.path %}active{% endif %}" href="/score-sheets/" data-tour="sheets">{% icon "sheets" %} Score sheets</a>
+    <a class="nav-item {% if '/results/' in request.path %}active{% endif %}" href="/results/">{% icon "results" %} Result review</a>
+    <a class="nav-item {% if '/reports/' in request.path %}active{% endif %}" href="/reports/">{% icon "reports" %} Report cards</a>
+    <a class="nav-item {% if '/analytics/' in request.path %}active{% endif %}" href="/analytics/">{% icon "analytics" %} Analytics</a>
+
+    <div class="nav-label">System</div>
+    <a class="nav-item {% if '/backups/' in request.path %}active{% endif %}" href="/backups/">{% icon "backups" %} Backup &amp; recovery</a>
+    <a class="nav-item {% if '/connect/' in request.path %}active{% endif %}" href="/connect/">{% icon "connect" %} LAN &amp; QR code</a>
+    <a class="nav-item {% if '/activity/' in request.path %}active{% endif %}" href="/activity/">{% icon "activity" %} Activity log</a>
+    <a class="nav-item {% if '/settings/' in request.path %}active{% endif %}" href="/settings/">{% icon "settings" %} School settings</a>
+    <a class="nav-item {% if '/help/' in request.path %}active{% endif %}" href="/help/">{% icon "book" %} Help &amp; guide</a>
+
+    <div class="sidebar-foot">
+      {{ app_name }}<br>
+      Offline server · Version {{ app_version }}
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="flex">
+        <button class="btn btn-outline btn-sm sidebar-toggle" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')">{% icon "menu" %}</button>
+        <button class="btn btn-outline btn-sm" type="button" data-tour-start title="Show me how this app works">{% icon "help" size=15 %}</button>
+        <div>
+          <div class="page-title">{% block page_title %}Dashboard{% endblock %}</div>
+          <div class="crumbs">{% block crumbs %}{{ school.name }}{% endblock %}</div>
+        </div>
+      </div>
+      <div class="user-chip">
+        <form method="get" action="/students/" class="search-form no-print" style="margin-right:6px">
+          <input class="input" type="search" name="q" placeholder="Find a student…" style="min-height:36px;width:190px" aria-label="Find a student">
+        </form>
+        <div class="avatar">{{ request.user.display_name|slice:":1" }}</div>
+        <div class="who">
+          <div style="font-size:.82rem;font-weight:650">{{ request.user.display_name }}</div>
+          <div class="small muted">{{ request.user.get_role_display }}</div>
+        </div>
+        <form method="post" action="/logout/" class="logout">
+          {% csrf_token %}
+          <button class="btn btn-outline btn-sm" type="submit" title="Sign out">{% icon "logout" size=15 %}</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="content">
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="message {{ message.tags }}">
+              <span>{{ message }}</span>
+              <button type="button" class="btn-ghost" style="border:0;background:none;cursor:pointer" onclick="this.parentElement.remove()">✕</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div class="tour-panel no-print" id="tour-panel" role="dialog" aria-live="polite" aria-label="Guided tour" hidden>
+  <div class="tour-head">
+    <span class="tour-count" id="tour-count"></span>
+    <button class="tour-close" type="button" id="tour-skip" aria-label="Close the tour">✕</button>
+  </div>
+  <h3 id="tour-title"></h3>
+  <p id="tour-body"></p>
+  <div class="tour-actions">
+    <a class="tour-link" href="/help/">Full guide</a>
+    <div class="btn-row">
+      <button class="btn btn-ghost btn-sm" type="button" id="tour-back">Back</button>
+      <button class="btn btn-sm" type="button" id="tour-next">Next</button>
+    </div>
+  </div>
+</div>
+<script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/tour.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

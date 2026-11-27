@@ -1,0 +1,120 @@
+Charity School Results — Installation Guide
+Offline School Result Management System
+Version 1.2.1 · Storytellers Nigeria
+
+WHAT YOU NEED
+- One Windows 10 or Windows 11 computer (64-bit) for the school server.
+- At least 8 GB RAM and 20 GB free disk space (more for photos and backups).
+- A school Wi-Fi router. Phones must reach the server computer; disable "client
+  isolation" (also called AP isolation) on the router.
+- A wired connection for the server computer is strongly recommended.
+- No internet connection is required at any time.
+- No Python, .NET, Java or PostgreSQL installation is required. The installer
+  carries Python 3.15, Tcl/Tk (control panel), the private PostgreSQL 18
+  database and the Microsoft Visual C++ runtime files PostgreSQL needs. The
+  programs install on a freshly installed Windows 10/11 computer with nothing
+  else added. A clean install occupies about 350 MB (program plus empty
+  database); backups and reports grow from there.
+
+WHAT THE INSTALLER DOES
+1. Copies Charity School Results to C:\Program Files\Charity School Results
+   (an upgrade of 1.0 keeps its existing program folder).
+2. Creates C:\ProgramData\SchoolResult for the database files, uploaded photos,
+   generated reports, backups, logs, certificates and runtime files. The folder
+   keeps its original name so an upgrade reuses the existing school data.
+3. Initializes a private PostgreSQL cluster on 127.0.0.1 port 5544. PostgreSQL
+   is not exposed to the school network.
+4. Generates a unique database password and Django secret key in
+   C:\ProgramData\SchoolResult\configuration.json. No password is shared between
+   schools and no default administrator account is created.
+5. Creates the school's local HTTPS certificate and adds the local certificate
+   authority to this Windows computer's trusted root store.
+6. Opens Windows Firewall for TCP 443 on Private and Domain networks only.
+7. Registers two Windows tasks:
+   - "SchoolResult Server" starts the server when this Windows account signs in.
+   - "SchoolResult Daily Backup" creates a verified backup every day at 20:00.
+   The task names keep their 1.0 names so an upgrade replaces them instead of
+   creating duplicates.
+8. Runs database migrations, installs interface files and checks the server
+   health endpoint.
+
+INSTALLING
+1. Copy CharitySchoolResults_Setup.exe to the school computer.
+2. Right-click the file, choose "Run as administrator", and approve Windows.
+   The installer is not signed with a commercial certificate, so Windows
+   SmartScreen may show "Windows protected your PC". Choose "More info" then
+   "Run anyway" only if the file came from Storytellers Nigeria.
+3. Choose the installation folder (the default is recommended) and finish.
+4. The control panel opens. The server starts automatically. If it does not,
+   press "Start server" in the control panel.
+5. A browser window opens the first-run wizard. Complete it:
+   - School name, short name, address, phone and logo (more logos can be added
+     later in Settings).
+   - Academic session and first term.
+   - Administrator account: use a real staff member's name, a unique username
+     and a strong password. This account is never created with a default or
+     public password.
+   - Grading scale (for example A 70-100, B 60-69, C 50-59, D 40-49, F 0-39).
+   Session, class and subject structure can be adjusted later by the
+   administrator.
+6. The dashboard shows a "Getting started" checklist. Follow it to add classes,
+   subjects, students and teachers, then take the guided tour if you want a
+   one-minute walkthrough.
+
+FIRST VERIFICATION
+1. In the control panel, the status must read "Server running".
+2. Copy the address shown under "Address to share" into a phone browser on the
+   same Wi-Fi. The sign-in page must appear.
+3. Sign in with the administrator account, open Students, and confirm the
+   dashboard loads. Do not enter real students until you have tested a backup.
+
+NETWORK ADDRESS
+- Primary address: https://schoolresult.local (port 443).
+- Fallback address: https://<server-IP> (the control panel shows the exact IP).
+- schoolresult.local is advertised by the server but some routers or phones do
+  not resolve local names. The numeric IP always works when both devices are on
+  the same network.
+- Give the server computer a fixed IP in the router (DHCP reservation) so the
+  fallback address does not change. If the IP changes, regenerate certificates
+  from the control panel or run "CharitySchoolResults.exe --make-certs --force".
+- Do not forward port 443 to the internet. This application is for the school
+  LAN only.
+
+PHONE CERTIFICATE TRUST
+HTTPS uses the school's own certificate authority. Each phone must trust it once:
+- Android: download schoolresult-ca.crt from the connection page, then Settings
+  → Security → More security settings → Encryption & credentials → Install a
+  certificate → CA certificate.
+- iPhone/iPad: open the connection page in Safari, download the file, allow the
+  profile, install it under Settings → General → VPN & Device Management, then
+  enable full trust under Settings → General → About → Certificate Trust
+  Settings.
+A QR code only opens the address. It cannot install certificate trust. The
+administrator page /connect/ contains the download and instructions; the file is
+also at C:\ProgramData\SchoolResult\certs\schoolresult-ca.crt.
+
+UPDATES
+Run a newer CharitySchoolResults_Setup.exe over the existing installation. The
+installer keeps configuration, the database, uploaded files, certificates and
+backups. It stops and restarts tasks, applies new migrations and repeats the
+health check. Updating an older release to 1.2.0 is supported in place: an
+existing installation keeps its program folder, the old SchoolResult.exe is
+removed, and the data folder and service stay unchanged. 1.2.0 adds the form
+teacher role and the two school codes; the database migration creates the new
+tables without changing existing students, scores or reports.
+Always create a manual backup from the control panel before updating.
+
+UNINSTALLING
+Use Windows Settings → Apps → Charity School Results → Uninstall. The
+uninstaller asks whether to delete the school data. Choose No to keep students,
+scores, reports, users and backups in C:\ProgramData\SchoolResult for a later
+reinstall. Choose Yes only when the data is no longer needed; that action cannot
+be undone.
+
+IMPORTANT LIMITS
+- The installer must be built on a Windows machine that has Inno Setup 6 and
+  PostgreSQL 18 available; the resulting Setup file needs no internet.
+- The server computer must stay switched on while teachers use the portal. The
+  control panel can stop or restart the server, but teachers cannot.
+- The application does not configure the router. Port-forwarding, guest Wi-Fi
+  isolation and router firewalls are outside its control.

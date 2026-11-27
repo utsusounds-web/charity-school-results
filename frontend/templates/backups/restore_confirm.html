@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Restore backup · {{ school.name }}{% endblock %}
+{% block page_title %}Restore backup{% endblock %}
+{% block crumbs %}Backup &amp; recovery · Restore{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Restore {{ record.filename }}</h1>
+    <p>This replaces the live school database with the contents of this backup and merges the stored files.</p>
+  </div>
+  <div class="btn-row"><a class="btn btn-ghost" href="/backups/">Cancel</a></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card card-pad">
+    <div class="alert alert-danger" style="margin-top:0">
+      <strong>This is a destructive operation.</strong> Every score, student, result and remark entered after
+      {{ record.created_at|date:"d M Y, H:i" }} will be replaced by the backup's data.
+    </div>
+    <ul class="small" style="line-height:1.7">
+      <li>A safety backup of the current database is created automatically before restoring.</li>
+      <li>Report cards and remarks return to their state at the time of the backup.</li>
+      <li>Uploaded photos and logos from the backup are merged into the media folder.</li>
+      <li>Everyone signed in — including you — will need to sign in again.</li>
+      <li>If the server is running as a Windows service, restart it after the restore finishes.</li>
+    </ul>
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label for="confirm">Type <strong>RESTORE</strong> to confirm</label>
+        <input class="input" id="confirm" name="confirm" autocomplete="off" spellcheck="false" required>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" name="acknowledged" value="1" required>
+        <span>I understand current data will be replaced by this backup.</span>
+      </label>
+      <button class="btn btn-danger" type="submit" data-confirm="Restore this backup now? Current data will be replaced.">{% icon "backups" %} Restore now</button>
+    </form>
+  </div>
+  <div class="card card-pad">
+    <h2 style="margin-top:0">Backup details</h2>
+    <table class="data">
+      <tbody>
+        <tr><td class="muted">File</td><td class="mono small">{{ record.filename }}</td></tr>
+        <tr><td class="muted">Created</td><td>{{ record.created_at|date:"d M Y, H:i" }}</td></tr>
+        <tr><td class="muted">Type</td><td>{{ record.get_kind_display }}</td></tr>
+        <tr><td class="muted">Size</td><td>{{ record.size_mb }} MB</td></tr>
+        <tr><td class="muted">App version</td><td>{{ record.app_version|default:"—" }}</td></tr>
+        <tr><td class="muted">Integrity check</td><td>{% if record.verified_at %}<span class="badge badge-approved">Verified {{ record.verified_at|date:"d M, H:i" }}</span>{% else %}Not verified — verification runs before restore{% endif %}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

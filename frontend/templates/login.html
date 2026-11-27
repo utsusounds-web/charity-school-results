@@ -1,0 +1,59 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · {{ school.name|default:app_name }}</title>
+  <link rel="icon" href="{% static 'img/favicon.png' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="auth-wrap">
+  <section class="auth-art">
+    <div class="art-brand"><span class="mark">{{ app_mark }}</span> {{ app_name }}</div>
+    <div>
+      <h1>Every score counted once. Every report card correct.</h1>
+      <p>The school's own offline result server. Teachers enter scores on their phones; the system calculates, grades and prints report cards.</p>
+      <div class="art-points">
+        <div class="art-point">{% icon "check" %} Works entirely on your school network — no internet required.</div>
+        <div class="art-point">{% icon "check" %} Scores save automatically and securely to the school database.</div>
+        <div class="art-point">{% icon "check" %} Results are locked until an examination officer approves them.</div>
+      </div>
+    </div>
+    <div class="small" style="color:#8fa6c4">Offline · Secure · Built for Nigerian schools</div>
+  </section>
+  <section class="auth-form-wrap">
+    <div class="auth-card">
+      {% if school.logo %}<img class="logo" src="/branding/logo/?v={{ school.updated_at|date:'U' }}" alt="School logo">{% endif %}
+      <h2>Welcome back</h2>
+      <p class="sub">{{ school.name|default:app_name }}</p>
+      {% if messages %}
+        {% for message in messages %}<div class="message {{ message.tags }} mb-2">{{ message }}</div>{% endfor %}
+      {% endif %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger mb-2">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+        <div class="field">
+          <label for="id_username">Username</label>
+          {{ form.username }}
+        </div>
+        <div class="field">
+          <label for="id_password">Password</label>
+          {{ form.password }}
+        </div>
+        {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+        <button class="btn" type="submit" style="width:100%;margin-top:6px">Sign in</button>
+      </form>
+      {% if school.teacher_signup_code_hash %}
+        <p class="small mt-3" style="text-align:center"><a href="/m/join/"><strong>New teacher? Create your account</strong></a><br>
+          <span class="muted">Use the school sign-up code from the administrator.</span></p>
+      {% else %}
+        <p class="small muted mt-3" style="text-align:center">Teachers sign in with the username issued by the school administrator.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+</body>
+</html>

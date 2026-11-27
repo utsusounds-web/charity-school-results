@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Import teachers · {{ school.name }}{% endblock %}
+{% block page_title %}Import teachers{% endblock %}
+{% block crumbs %}Teachers · Excel import{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Import teachers from Excel</h1><p>Create many teacher logins at once. Usernames must be unique; existing accounts are skipped.</p></div>
+  <a class="btn btn-outline" href="/teachers/">{% icon "arrow-left" %} Back</a>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2>1. Template</h2></div>
+    <div class="card-body">
+      <a class="btn btn-outline" href="/teachers/import/template/">{% icon "download" %} Download template</a>
+      <p class="small muted mt-2 mb-0">Columns: First Name, Surname, Username, Email, Phone, Initial Password.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>2. Upload</h2></div>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="field"><label>Excel file (.xlsx)</label><input class="input" type="file" name="file" accept=".xlsx" required></div>
+        <button class="btn" type="submit">{% icon "upload" %} Preview import</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

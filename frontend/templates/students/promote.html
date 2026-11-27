@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Promote students · {{ school.name }}{% endblock %}
+{% block page_title %}Promotion &amp; transfer{% endblock %}
+{% block crumbs %}Students · Promotion{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if student %}Promote {{ student.full_name }}{% elif classroom %}Promote {{ classroom.display_name }}{% else %}Promote or transfer students{% endif %}</h1>
+    <p>Previous results and report cards are always preserved. Promotion only adds a new enrolment.</p>
+  </div>
+  <a class="btn btn-outline" href="/students/">{% icon "arrow-left" %} Back</a>
+</div>
+
+{% if not student and not classroom %}
+  <div class="card card-pad mb-2">
+    <h3>Choose who to promote</h3>
+    <form method="get" class="search-form">
+      <div class="field grow">
+        <label>Class</label>
+        <select class="input" name="classroom">
+          {% for room in classrooms %}<option value="{{ room.pk }}">{{ room.display_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn" type="submit">Continue</button>
+    </form>
+    <p class="small muted mt-2 mb-0">You can also promote one student from their profile page.</p>
+  </div>
+{% endif %}
+
+<form method="post" class="card card-pad">
+  {% csrf_token %}
+  <div class="alert alert-warn mb-2">
+    Students of <strong>{% if student %}{{ student.full_name }}{% else %}{{ classroom.display_name }}{% endif %}</strong> will be affected.
+    Report cards for past sessions remain untouched.
+  </div>
+  <div class="form-grid">
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    <button class="btn" type="submit">{% icon "check" %} Apply promotion</button>
+    <a class="btn btn-outline" href="/students/">Cancel</a>
+  </div>
+</form>
+{% endblock %}

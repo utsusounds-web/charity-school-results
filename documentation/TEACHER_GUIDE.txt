@@ -1,0 +1,145 @@
+Charity School Results — Teacher Guide
+Version 1.2.1 · Storytellers Nigeria
+
+WHAT THIS APP DOES
+Charity School Results lets you enter the scores you already mark on paper. You
+enter a student's score once. The server stores it, calculates totals, grades and
+positions, and places it on the correct student's report card. You do not need
+to copy scores into any other file.
+
+BEFORE YOU START
+- Use a phone on the school Wi-Fi. Mobile data will not reach the school server.
+- Ask the school administrator whether teacher sign-up is on. If it is, you
+  create your own account with the school sign-up code. If it is off, the
+  administrator gives you a username and temporary password. Every teacher has
+  a personal account; do not share it.
+- The first time, the phone may warn about the school's certificate. The
+  administrator will help you install the Charity School Results certificate
+  once. This is safe inside the school and is required for HTTPS.
+
+CONNECT YOUR PHONE
+1. Join the school Wi-Fi.
+2. Scan the QR code shown by the administrator, or type the address shown in the
+   Charity School Results control panel. Example: https://schoolresult.local/m/
+   If that name does not open, type the numeric address shown under it.
+3. Sign in, or tap "New teacher? Create your account" when sign-up is on.
+4. Optional: open the browser menu and choose "Add to Home screen". The portal
+   then opens like an app. The interface works from the phone cache, but scores
+   are only final when the server confirms them.
+
+CREATE YOUR ACCOUNT (WHEN SIGN-UP IS ON)
+1. Open the sign-in page and tap "New teacher? Create your account".
+2. Type your first name, surname and phone number (optional).
+3. Choose a password you will remember, twice.
+4. Type the school sign-up code the administrator gave you. The code is not
+   your password and is not stored in readable form.
+5. Tap "Create my account". You are signed in and taken to the subject screen.
+
+CHOOSE ALL YOUR SUBJECTS AT ONCE
+1. The screen lists every class and every subject the school offers.
+2. Tick every subject you teach in every class. Subjects marked "Taken by"
+   another teacher cannot be ticked; ask the administrator to change it.
+3. If you are the form teacher of a class, tick "Yes, I am the form teacher",
+   choose your class and type the class code the administrator gave you.
+4. Press "Save and open my sheets". One record sheet is created for every tick
+   at once, ready for scores. You can return to this screen at any time; ticking
+   new subjects adds sheets, and unticking them never deletes scores.
+
+FORM TEACHER: THE CLASS FOLDER
+A form teacher sees every subject result for the class in one folder. Subject
+teachers still enter their own scores; those scores appear in each student's
+result sheet automatically — nothing is copied or emailed.
+1. On "My score sheets", open the class folder card.
+2. "Subject folders" shows each subject sheet, its teacher, how many scores are
+   entered and its review status.
+3. "Students" lists every enrolled student with the number of subjects complete,
+   the average and the position when available.
+4. Open a student to see the result sheet: every subject, total, percentage,
+   grade and remark.
+5. At the bottom of the student's sheet, write the days present and the school
+   days, the form teacher's remark and the principal's remark, then press
+   "Save remarks". Every change is written to the activity log.
+6. A form teacher never edits another teacher's scores, and only the form
+   teacher (or an administrator) can write those remarks.
+
+CHANGE YOUR PASSWORD
+Open "Account" at the bottom of the screen, fill in your current password and
+the new password twice, then press "Save new password". You stay signed in on
+this phone. If you have forgotten the password, only an administrator can reset
+it.
+
+HELP ON THE PHONE
+"Help" at the bottom of the screen explains score entry, offline behaviour,
+your record sheet and password changes in plain language.
+
+ENTERING SCORES
+1. Open "My score sheets" and choose the class and subject.
+2. Tap a score cell, type the score and press Enter or the next arrow. The cursor
+   moves to the next student so you can keep working quickly.
+3. There is no Save button needed: each change saves about one second after you
+   stop typing. A green "Saved" appears only after the server confirms the
+   entry. "Saving..." means it is still being sent.
+4. If the Wi-Fi drops, keep typing. Entries are queued on the phone and sent
+   automatically when the connection returns. The screen shows "Pending" until
+   the server confirms each one. Do not uninstall the browser or clear site data
+   while entries are pending.
+5. If someone else changed the same sheet, the app warns you about the conflict
+   instead of silently overwriting the other entry. Reload the sheet, check the
+   values with the other teacher, then enter the correct score.
+6. Missing marks: leave a score empty only when it was genuinely not written. Use
+   the attendance/absence control for a student who was absent. A real zero must
+   be entered as 0. The application does not treat a blank as zero on its own.
+
+FORM TEACHER: ATTENDANCE AND REMARKS
+Inside your class folder, open a student's result sheet and type the days
+present, the form teacher's remark and the principal's remark. These save by
+themselves about a second after you stop typing, exactly like scores, and they
+also work offline. The status line under the fields shows "Unsaved changes",
+"Saving…", "Saved 10:41" or "Pending sync — kept on this phone". Use "Save now"
+if you want to send the current text immediately (for example before you hand
+the phone to someone). Remark text is never cleared by a failed connection, and
+the server refuses impossible attendance (present greater than total) or
+insulting wording.
+
+SUBMITTING
+When every student is entered, press "Submit for review". You cannot edit a
+submitted sheet. If the reviewer returns it, you will see the reason and can
+correct the sheet and submit again. Submitting needs the network: the app asks
+you to sync all pending changes first, so the reviewer sees every score.
+
+DO NOT
+- Do not give your password to another teacher or student.
+- Do not use a friend's phone that is still signed in to your account.
+- Do not tell the administrator that scores are saved while the screen still
+  says Pending or offline.
+- Do not enter scores for a class or subject you were not allocated; the server
+  will refuse the save.
+
+AUTOSAVE, OFFLINE WORK AND A DEAD SERVER — WHAT IS HONEST
+- Scores, attendance and remarks are saved on the phone first and then sent to
+  the server. The phone keeps retrying by itself.
+- Pages you have already opened are kept on the phone, so you can reopen your
+  sheet, the class folder or the student's result sheet while the Wi-Fi is off
+  or the server is stopped. The yellow banner shows that you are offline.
+- If the Wi-Fi goes off, keep working. When it returns — even hours later, or
+  after the administrator has restarted the server — the pending changes are
+  sent automatically. Open the app and leave it open for a moment; "Pending"
+  turns to "Saved" when the server confirms.
+- If the server was switched off, nothing is on the server yet. Your work is
+  safe on that phone. Do not clear browser data, do not use private/incognito
+  mode and do not uninstall the browser until the queue is empty.
+- The "Pending" page lists anything still waiting, with a "Sync now" button and
+  a "Retry this batch" button for a change the server refused. Read the message:
+  it is usually a score above the maximum or an impossible attendance figure.
+- A page you never opened cannot be shown without the server; the app tells you
+  so instead of pretending.
+- On a shared phone, use "Clear offline page copies" on the Pending page when
+  you finish. That removes the stored pages but keeps unsynced drafts.
+
+TROUBLE
+- Page will not open: confirm school Wi-Fi, try the numeric address, ask the
+  administrator whether the server is running.
+- Certificate warning: the phone has not trusted the school certificate yet.
+- "You do not have permission": your account was not allocated that class or
+  subject. Ask the administrator.
+- Forgot password: only an administrator can reset it.

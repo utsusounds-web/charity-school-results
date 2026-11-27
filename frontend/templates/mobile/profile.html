@@ -1,0 +1,126 @@
+{% extends "mobile/base.html" %}{% load static ui %}
+{% block title %}Account · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>Account &amp; device</h1>
+    <div class="sub">{{ request.user.display_name }} · {{ request.user.get_role_display }}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  <div class="mobile-card">
+    <div class="profile-head">
+      <div class="avatar lg">{{ request.user.display_name|slice:":1" }}</div>
+      <div>
+        <strong>{{ request.user.display_name }}</strong>
+        <div class="small muted">@{{ request.user.username }}{% if teacher %} · {{ teacher.staff_id }}{% endif %}</div>
+        {% if teacher %}<div class="small muted">{{ teacher.phone|default:"" }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="notepad">
+      <div class="stat-line"><span>School</span><span class="v">{{ school.name }}</span></div>
+      <div class="stat-line"><span>Active term</span><span class="v">{% if active_term %}{{ active_term.name }} · {{ active_term.session.name }}{% else %}None{% endif %}</span></div>
+      <div class="stat-line"><span>Server address</span><span class="v small">{{ server_url }}</span></div>
+      <div class="stat-line"><span>App version</span><span class="v">{{ app_version }}</span></div>
+      <div class="stat-line"><span>Pending changes on this device</span><span class="v"><span data-queue-count>0</span></span></div>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>Install on this phone</strong></div>
+    <div class="notepad small">
+      <p><strong>Android (Chrome / Edge):</strong> open the browser menu and choose <em>Add to Home screen</em> or <em>Install app</em>.</p>
+      <p><strong>iPhone (Safari):</strong> tap Share, then <em>Add to Home Screen</em>. Use Safari for the most reliable offline storage.</p>
+      <p class="muted">A QR code or install prompt cannot silently trust the school's security certificate. If the phone warns that the connection is not private, ask the administrator for the one-time certificate setup.</p>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>Local drafts</strong></div>
+    <div class="notepad">
+      <p class="small muted" style="margin-top:0">Drafts are kept in this browser only. Clearing them on a shared phone removes work that has not yet reached the server.</p>
+      <div class="btn-row">
+        <a class="btn btn-outline btn-sm" href="/m/pending/">View pending</a>
+        <button type="button" class="btn btn-danger btn-sm" id="clear-queue">Clear local drafts</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>Change your password</strong></div>
+    <div class="notepad">
+      <p class="small muted" style="margin-top:0">Use at least 8 characters and something only you would know. Your account stays signed in on this phone.</p>
+      <form method="post" action="/m/profile/">
+        {% csrf_token %}
+        <div class="field">
+          <label for="current_password">Current password</label>
+          <input class="input" type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+          {% if errors.current_password %}<ul class="errorlist"><li>{{ errors.current_password }}</li></ul>{% endif %}
+        </div>
+        <div class="field">
+          <label for="new_password1">New password</label>
+          <input class="input" type="password" id="new_password1" name="new_password1" autocomplete="new-password" minlength="8" required>
+          {% if errors.new_password1 %}<ul class="errorlist"><li>{{ errors.new_password1 }}</li></ul>{% endif %}
+        </div>
+        <div class="field">
+          <label for="new_password2">Repeat new password</label>
+          <input class="input" type="password" id="new_password2" name="new_password2" autocomplete="new-password" minlength="8" required>
+          {% if errors.new_password2 %}<ul class="errorlist"><li>{{ errors.new_password2 }}</li></ul>{% endif %}
+        </div>
+        <button class="btn btn-outline btn-sm" type="submit" style="width:100%">Save new password</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="notepad">
+      <form method="post" action="/logout/" data-confirm="Sign out of {{ app_name }} on this device?">
+        {% csrf_token %}
+        <button class="btn btn-navy" type="submit" style="width:100%">{% icon "logout" size=16 %} Sign out</button>
+      </form>
+      <p class="small muted center" style="margin:12px 0 0">Always sign out on shared phones.</p>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'mobile/pending.js' %}"></script>
+  <script>
+    (function () {
+      var form = document.querySelector('form[action="/logout/"]');
+      if (!form || !window.SR) return;
+      var busy = false;
+      form.addEventListener("submit", function (event) {
+        if (busy) return;
+        busy = true;
+        event.preventDefault();
+        SR.queueCount()
+          .catch(function () { return 0; })
+          .then(function (count) {
+            var message = "Sign out of {{ app_name|escapejs }} on this device?";
+            if (count) {
+              message += "\n\n" + count + " change(s) have not reached the school server. They stay on this phone and are only sent when this account signs in again on this phone.";
+            }
+            if (!window.confirm(message)) {
+              busy = false;
+              return;
+            }
+            var cleared = window.caches
+              ? caches.keys().then(function (keys) {
+                  return Promise.all(
+                    keys
+                      .filter(function (key) { return key.indexOf("schoolresult-pages") === 0; })
+                      .map(function (key) { return caches.delete(key); })
+                  );
+                })
+              : Promise.resolve();
+            cleared.then(function () {
+              form.submit();
+            });
+          });
+      });
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Students added · {{ school.name }}{% endblock %}
+{% block page_title %}Students added{% endblock %}
+{% block crumbs %}People · Students · Added{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ created|length }} student{{ created|length|pluralize }} added{% if classroom %} to {{ classroom }}{% endif %}</h1>
+    <p>The records are saved. You can print this page for the class register.</p>
+  </div>
+  <div class="btn-row no-print">
+    <a class="btn btn-outline" href="/students/">{% icon "students" %} Open student list</a>
+    <a class="btn" href="/students/add-many/">{% icon "plus" %} Add more students</a>
+  </div>
+</div>
+
+<div class="card mb-2">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>#</th><th>Student</th><th>Student ID</th></tr></thead>
+      <tbody>
+        {% for student in created %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td class="name">{{ student.name }}</td>
+            <td class="tabular">{{ student.student_id }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if problems %}
+  <div class="alert alert-warn">
+    <strong>{{ problems|length }} row{{ problems|length|pluralize }} still need attention:</strong>
+    <ul style="margin:8px 0 0;padding-left:18px">
+      {% for row, message in problems %}<li>{{ row }} — {{ message }}</li>{% endfor %}
+    </ul>
+    <p class="small" style="margin:8px 0 0">Open the <a href="/students/add-many/">add-many page</a> and enter only these students — the ones listed above are already saved.</p>
+  </div>
+{% endif %}
+
+<div class="alert alert-info mt-2 no-print">
+  <strong>Next step:</strong> add their teachers with <a href="/teachers/add-many/">Add many teachers</a>, then give each teacher their class and subject under
+  <a href="/academics/assignments/">Teacher allocations</a>. Their score sheet is created automatically.
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Teacher import preview · {{ school.name }}{% endblock %}
+{% block page_title %}Teacher import preview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Review teachers before creating accounts</h1><p>No account has been created yet.</p></div>
+  <a class="btn btn-outline" href="/teachers/import/">Choose another file</a>
+</div>
+<div class="grid grid-3 mb-2">
+  <div class="card kpi ok"><span class="kpi-label">Ready</span><span class="kpi-value">{{ valid_count }}</span></div>
+  <div class="card kpi warn-kpi"><span class="kpi-label">With errors</span><span class="kpi-value">{{ error_count }}</span></div>
+  <div class="card kpi"><span class="kpi-label">Rows read</span><span class="kpi-value">{{ rows|length }}</span></div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Row</th><th>Name</th><th>Username</th><th>Result</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="tabular">{{ row.row }}</td>
+            <td class="name">{{ row.first_name }} {{ row.last_name }}</td>
+            <td class="tabular">{{ row.username }}</td>
+            <td>{% if not row.errors %}<span class="badge badge-approved">Ready</span>{% else %}<span class="badge badge-draft">Error</span><div class="small muted">{{ row.errors|join:" " }}</div>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body flex between" style="border-top:1px solid var(--line)">
+    <span class="small muted">Passwords are taken from the file and stored hashed.</span>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="confirm" value="1">
+      <button class="btn" type="submit" {% if not valid_count %}disabled{% endif %}>Create {{ valid_count }} account(s)</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

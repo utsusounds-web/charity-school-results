@@ -1,0 +1,160 @@
+Charity School Results — Troubleshooting
+Version 1.2.1 · Storytellers Nigeria
+
+PHONES CANNOT OPEN THE PAGE
+1. Confirm the phone is on the school Wi-Fi, not mobile data, and that the
+   server computer is switched on.
+2. Open the control panel. The status must say "Server running".
+3. Try the numeric IP address shown under "Address to share" before the local
+   name. Many school routers do not forward .local names. The installer adds
+   "127.0.0.1 schoolresult.local" to the hosts file of the server computer
+   only; phones do not inherit that entry.
+4. Check that the router does not have "client isolation" / "AP isolation"
+   enabled. That setting blocks phones from reaching other devices.
+5. On the server, open Windows Defender Firewall → Advanced settings → Inbound
+   rules and confirm "SchoolResult HTTPS" exists for TCP 443 on Private/Domain.
+   The rule keeps its 1.0 name so upgrades replace it in place.
+6. Confirm the network is marked Private in Windows. A Public network profile
+   blocks the firewall rule by design.
+
+CERTIFICATE WARNING ON A PHONE
+This is expected until the school certificate is trusted once on that phone.
+Download schoolresult-ca.crt from the connection page or copy it from
+C:\ProgramData\SchoolResult\certs and follow the Android or iPhone steps in the
+connection page. A QR code cannot install certificate trust. If the server's IP
+address changed, regenerate the certificate (control panel → restart, or run
+CharitySchoolResults.exe --make-certs --force) and install the new CA on the
+phones.
+
+SERVER WILL NOT START
+1. Open the control panel and read the error.
+2. Click "View logs". The current file is
+   C:\ProgramData\SchoolResult\data\logs\server.log.
+   If the program closed with an "Unhandled exception" dialog, the full error
+   is written to C:\ProgramData\SchoolResult\logs\crash.log; send that file to
+   support before trying again.
+3. Check the PostgreSQL service: Windows Services → SchoolResultPostgreSQL must
+   be Running. Start it if it is stopped. The service keeps its 1.0 name so an
+   upgrade reuses the existing database.
+4. Port 443 must not be used by another program (IIS, another web server).
+   Stop the other program or ask the person who installed the school network.
+5. Run the application as administrator. Binding port 443 requires elevation.
+
+"THE SERVER DID NOT ANSWER WITHIN 15 SECONDS"
+Read server.log. Common causes: PostgreSQL is not running, the configuration
+file password does not match the database, or port 443 is occupied. The control
+panel and server must run with administrator rights.
+
+A TEACHER CANNOT TAKE A CLASS ON THE PHONE
+- "My classes" and "Choose my subjects" list only pairs that exist in the
+  curriculum. Add the subject to that class under Classes → curriculum first.
+- If the page says another teacher already teaches that subject, the allocation
+  belongs to that teacher. Remove it under Teacher allocations while it has no
+  score sheets, then let the correct teacher claim it. Once score sheets exist,
+  the allocation cannot be removed; take a backup and contact Storytellers
+  Nigeria before changing it.
+- If the page says no term is active, activate a session and term first.
+- If the account is not linked to a teacher record, it was not created from
+  Teachers → Add teacher or from the phone sign-up page. Create a proper
+  teacher account and sign in with that one.
+
+A TEACHER CANNOT SIGN UP OR CLAIM A CLASS FOLDER
+- "Teacher sign-up is switched off": an administrator must open Settings →
+  Teacher sign-up and create a sign-up code. Each code is shown once; create a
+  new code if it is lost.
+- "That sign-up code is not correct": the teacher typed a password instead of
+  the school code, or the code was replaced. Give the current code in person.
+- "This class has no form teacher code yet": the administrator presses New
+  class code on Classes → Form teachers and class codes and gives the code to
+  the teacher.
+- "X is already the form teacher of this class": only one form teacher exists
+  per class and session. An administrator can change the form teacher directly
+  on the same page; the existing folder and remarks are kept.
+- The class code is stored only as a hash. If it is lost, press New class code
+  and give the new one; the previous code stops working immediately.
+
+A TEACHER SEES NO STUDENTS ON THE RECORD SHEET
+The sheet is created for the class as it exists at that moment. Add students to
+the class (or move them into it) and reopen the sheet; the roll refreshes on
+each load. Scores already entered are kept.
+
+BULK ENTRY REJECTED SOME ROWS
+The page lists each problem next to the row. Common causes: missing first name
+or surname, a gender that is not male or female, an unreadable date of birth, or
+a username already used (teachers). Only the bad row is skipped and the saved
+rows are listed on the done page. Start a new grid for the rejected row only:
+the grid does not check for existing people, so retyping a saved student or
+teacher creates a duplicate. Admission numbers and student IDs are generated by
+the application.
+
+LOGO LOOKS SIDEWAYS OR TOO SMALL
+Open Settings → School logo and press Rotate until it is upright, then make it
+the active logo. Square images look best on report cards and the phone icon. The
+logo is copied into the school data folder; the original file is not changed.
+
+SCORES OR REMARKS ARE PENDING ON A PHONE
+The phone has not reached the server yet. Keep the portal open, reconnect to
+the school Wi-Fi and wait for "Saved". Do not clear browser data. If the queue
+is stuck, open "Pending" on the phone: "Sync now" retries immediately, and
+"Retry this batch" retries a change the server refused (the message above it
+explains why, usually a score above the maximum or impossible attendance). If it
+still fails, take a photo of the screen before closing anything and tell the
+administrator; losing unsent entries is possible once site data is cleared.
+
+THE SERVER STOPPED WHILE TEACHERS WERE WORKING
+Nothing is lost. Every change is written to the teacher's phone first and sent
+later. On each phone the top bar shows "Offline", and the sheets, class folders
+and student result sheets that teacher has already opened still open from the
+phone. When the server is started again, open the portal on each phone and leave
+it open for a moment: pending changes are sent automatically, oldest first.
+Check "Pending" on a phone before assuming its work is on the server — the list
+must be empty and the save line must show "Saved".
+What is not possible: a page that teacher never opened before the outage, and
+submitting a sheet for review while the server is down. The app says so instead
+of pretending.
+
+A TEACHER NEEDS TO SEND HER WORK NOW
+Scores, attendance and remarks save by themselves about a second after typing.
+"Save now" on a score sheet or on the remarks screen sends the current changes
+immediately. Offline, the change is still written to the phone; the button
+cannot force it onto a server that is not running.
+
+REPORT CARD IS MISSING
+Report cards exist only after results are published. Check the approval status
+of the score sheet: DRAFT, SUBMITTED, UNDER REVIEW, APPROVED, PUBLISHED or
+LOCKED. A returned sheet must be corrected by the teacher and approved again.
+Only published summaries appear on the Reports page.
+
+BACKUP WILL NOT RESTORE
+- Stop the server first from the control panel.
+- Confirm the backup file is in C:\ProgramData\SchoolResult\data\backups. Files
+  copied from another computer must be placed there first, then the page shows
+  them again.
+- Restoring verifies the SHA-256 checksum. A damaged ZIP is rejected; use another
+  backup.
+- A safety backup is always made before a restore. If the restore fails, the
+  safety copy remains in the backup folder.
+
+THE SCHOOL COMPUTER WAS REPLACED
+1. Install Charity School Results on the new computer.
+2. Copy the backup ZIPs from the old computer to the new backup folder.
+3. Open Backups, verify the chosen file and restore it.
+4. Confirm students, users, scores and report cards, then install the new CA on
+   teacher phones. The new computer generates its own certificates unless the
+   old C:\ProgramData\SchoolResult\certs folder is copied as well.
+
+LOGS AND DATA LOCATIONS
+Program:       C:\Program Files\Charity School Results
+Configuration: C:\ProgramData\SchoolResult\configuration.json
+Application log: C:\ProgramData\SchoolResult\data\logs\app.log
+Server log:      C:\ProgramData\SchoolResult\data\logs\server.log
+Crash log:       C:\ProgramData\SchoolResult\logs\crash.log
+Backups:         C:\ProgramData\SchoolResult\data\backups
+
+WHAT THIS APPLICATION DOES NOT DO
+- It does not open the school router's firewall or fix router isolation.
+- It does not install certificate trust on a phone without the phone owner
+  approving it.
+- It does not recover scores that were typed offline and then deleted with the
+  browser's site data.
+- It does not replace Windows account security on the server computer.

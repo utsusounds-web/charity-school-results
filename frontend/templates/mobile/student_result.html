@@ -1,0 +1,112 @@
+{% extends "mobile/base.html" %}{% load static ui %}
+{% block title %}{{ student.formal_name }} · {{ classroom.display_name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/class/{{ classroom.pk }}/">{% icon "arrow-left" size=14 %} {{ classroom.display_name }}</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>{{ student.formal_name }}</h1>
+    <div class="sub">{{ student.student_id }} · {{ term.name }} · {{ term.session.name }}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  <div class="mobile-card">
+    <div class="head">
+      <strong>Result summary</strong>
+      <span class="badge {% if summary.subjects_offered and summary.subjects_complete >= summary.subjects_offered %}badge-approved{% else %}badge-warning{% endif %}">
+        {{ summary.subjects_complete }}/{{ summary.subjects_offered }} subjects
+      </span>
+    </div>
+    <div class="notepad">
+      <div class="stat-line"><span>Average</span><span class="v">{% if summary.average is not None %}{{ summary.average|floatformat:2 }}{% else %}—{% endif %}</span></div>
+      <div class="stat-line"><span>Position</span><span class="v">{% if summary.position %}{{ summary.position }} of {{ summary.class_size }}{% else %}—{% endif %}</span></div>
+      <div class="stat-line"><span>Class average</span><span class="v">{% if summary.class_average is not None %}{{ summary.class_average|floatformat:2 }}{% else %}—{% endif %}</span></div>
+      {% if summary.class_average is not None and summary.average is not None %}
+        <div class="small muted">{% if summary.average >= summary.class_average %}At or above the class average.{% else %}Below the class average this term.{% endif %}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>Subjects</strong></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Subject</th><th>Total</th><th>%</th><th>Grade</th><th>Remark</th></tr></thead>
+        <tbody>
+          {% for result in results %}
+            <tr>
+              <td class="name">{{ result.subject.name }}</td>
+              <td class="tabular">{% if result.final_percentage is not None %}{{ result.raw_total|floatformat:0 }}/{{ result.max_total|floatformat:0 }}{% else %}—{% endif %}</td>
+              <td class="tabular">{% if result.final_percentage is not None %}{{ result.final_percentage|floatformat:1 }}{% else %}—{% endif %}</td>
+              <td>{% if result.grade %}<strong>{{ result.grade }}</strong>{% else %}—{% endif %}</td>
+              <td class="small">{% if result.final_percentage is not None %}{{ result.remark|default:"—" }}{% else %}Not complete{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5"><div class="empty" style="padding:16px"><p style="margin:0">No subject scores have arrived yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="notepad">
+      <p class="small muted" style="margin:0">Scores come from each subject teacher and update here by themselves. A blank subject means that teacher has not finished.</p>
+    </div>
+  </div>
+
+  {% if may_write %}
+    <form method="post" id="remarks-form"
+          data-save-url="{{ request.path }}"
+          data-student="{{ student.pk }}"
+          data-student-name="{{ student.full_name }}">
+      {% csrf_token %}
+      <div class="mobile-card">
+        <div class="head"><strong>Attendance and remarks</strong></div>
+        <div class="notepad">
+          <div class="field">
+            <label for="att-present">Days present</label>
+            <div class="flex" style="gap:8px;align-items:center">
+              <input class="input" type="number" min="0" max="400" id="att-present" name="present" value="{{ values.present }}" style="max-width:110px">
+              <span class="muted">of</span>
+              <input class="input" type="number" min="0" max="400" name="total" value="{{ values.total }}" aria-label="Total school days" style="max-width:110px">
+              <span class="muted">school days</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="class-remark">Form teacher's remark</label>
+            <textarea class="input" id="class-remark" name="class_remark" rows="3" maxlength="600"
+                      placeholder="Progress, conduct and encouragement">{{ values.class_remark }}</textarea>
+          </div>
+          <div class="field">
+            <label for="principal-remark">Principal's remark</label>
+            <textarea class="input" id="principal-remark" name="principal_remark" rows="3" maxlength="600"
+                      placeholder="Signed on behalf of the principal">{{ values.principal_remark }}</textarea>
+            <div class="help">Printed on the report card. Every change is recorded in the activity log.</div>
+          </div>
+          <div class="save-state" style="margin:10px 0">
+            <span class="save-dot" id="remarks-dot"></span>
+            <span class="small muted" id="remarks-label">Changes save automatically</span>
+            <span class="pending-badge" data-queue-count hidden>0</span>
+          </div>
+          <noscript><div class="small muted" style="margin-bottom:8px">Automatic saving needs JavaScript. Press Save now after typing.</div></noscript>
+          <button class="btn" type="submit" style="width:100%">{% icon "check" %} Save now</button>
+          <div class="help" style="margin-top:8px">Saved on this phone first, then sent to the school server. If the network drops, it syncs when you reconnect.</div>
+        </div>
+      </div>
+    </form>
+  {% else %}
+    <div class="mobile-card">
+      <div class="head"><strong>Attendance and remarks</strong></div>
+      <div class="notepad">
+        <div class="stat-line"><span>Attendance</span><span class="v">{{ values.present }} / {{ values.total }}</span></div>
+        <div class="small muted">Form teacher's remark</div>
+        <p class="small">{{ values.class_remark|default:"—" }}</p>
+        <div class="small muted">Principal's remark</div>
+        <p class="small">{{ values.principal_remark|default:"—" }}</p>
+        <p class="small muted" style="margin:0">You can read this folder, but only the form teacher writes the remarks.</p>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
+{% block scripts %}
+  {% if may_write %}<script src="{% static 'mobile/remarks.js' %}"></script>{% endif %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Import preview · {{ school.name }}{% endblock %}
+{% block page_title %}Import preview{% endblock %}
+{% block crumbs %}Students · Import preview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Review before saving</h1><p>Nothing has been saved yet. Rows with errors or duplicates will be skipped.</p></div>
+  <a class="btn btn-outline" href="/students/import/">{% icon "arrow-left" %} Choose another file</a>
+</div>
+<div class="grid grid-3 mb-2">
+  <div class="card kpi ok"><span class="kpi-label">Ready</span><span class="kpi-value">{{ valid_count }}</span><span class="kpi-sub">students will be created</span></div>
+  <div class="card kpi warn-kpi"><span class="kpi-label">Duplicates</span><span class="kpi-value">{{ duplicate_count }}</span><span class="kpi-sub">will be skipped</span></div>
+  <div class="card kpi"><span class="kpi-label">Errors</span><span class="kpi-value">{{ error_count }}</span><span class="kpi-sub">rows need corrections</span></div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Row</th><th>Name</th><th>Admission no.</th><th>Class</th><th>Result</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="tabular">{{ row.row }}</td>
+            <td class="name">{{ row.surname }} {{ row.first_name }}</td>
+            <td class="tabular">{{ row.admission_number|default:"auto" }}</td>
+            <td>{{ row.classroom|default:"—" }}</td>
+            <td>
+              {% if not row.errors %}<span class="badge badge-approved">Ready</span>
+              {% elif row.duplicate %}<span class="badge badge-returned">Duplicate</span>
+              {% else %}<span class="badge badge-draft">Error</span>{% endif %}
+              {% if row.errors %}<div class="small muted">{{ row.errors|join:" " }}</div>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body flex between" style="border-top:1px solid var(--line)">
+    <span class="small muted">{{ rows|length }} row(s) read</span>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="confirm" value="1">
+      <button class="btn" type="submit" {% if not valid_count %}disabled{% endif %}>{% icon "check" %} Import {{ valid_count }} student(s)</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

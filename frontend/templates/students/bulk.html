@@ -1,0 +1,171 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Add many students · {{ school.name }}{% endblock %}
+{% block page_title %}Add many students{% endblock %}
+{% block crumbs %}People · Students · Add many{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Add a whole class at once</h1>
+    <p>Type each student on one line. Leave a row empty to skip it. Student IDs and admission numbers are created automatically.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/students/add/">{% icon "plus" %} Add one student</a>
+    <a class="btn btn-ghost" href="/students/import/">{% icon "upload" %} Use Excel instead</a>
+  </div>
+</div>
+
+{% if problems %}
+  <div class="alert alert-warn mb-2">
+    <strong>These rows were not saved:</strong>
+    <ul style="margin:8px 0 0;padding-left:18px">
+      {% for row, message in problems %}<li>{{ row }} — {{ message }}</li>{% endfor %}
+    </ul>
+    <p class="small" style="margin:8px 0 0">Correct them below and submit again.</p>
+  </div>
+{% endif %}
+
+<form method="post" id="bulk-form" class="card" novalidate>
+  {% csrf_token %}
+  <div class="card-head">
+    <h2>Students</h2>
+    <div class="flex flex-wrap">
+      <label class="small muted" for="classroom" style="margin:0">Class for these students</label>
+      <select class="input" name="classroom" id="classroom" style="min-width:220px;min-height:38px">
+        <option value="">No class yet</option>
+        {% for room in classrooms %}
+          <option value="{{ room.pk }}" {% if classroom_id == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.display_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data bulk-table">
+      <thead>
+        <tr>
+          <th class="row-no">#</th>
+          <th>First name *</th>
+          <th>Middle name</th>
+          <th>Surname *</th>
+          <th>Gender *</th>
+          <th>Date of birth</th>
+          <th>Guardian name</th>
+          <th>Guardian phone</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="bulk-rows">
+        {% for row in rows %}
+          <tr>
+            <td class="row-no"></td>
+            <td><input class="input" name="first_name" value="{{ row.first_name }}" aria-label="First name"></td>
+            <td><input class="input" name="middle_name" value="{{ row.middle_name }}" aria-label="Middle name"></td>
+            <td><input class="input" name="surname" value="{{ row.surname }}" aria-label="Surname"></td>
+            <td>
+              <select class="input" name="gender" aria-label="Gender">
+                <option value="">—</option>
+                <option value="M" {% if row.gender == "M" or row.gender == "Male" %}selected{% endif %}>Male</option>
+                <option value="F" {% if row.gender == "F" or row.gender == "Female" %}selected{% endif %}>Female</option>
+              </select>
+            </td>
+            <td><input class="input" type="date" name="date_of_birth" value="{{ row.date_of_birth }}" aria-label="Date of birth"></td>
+            <td><input class="input" name="guardian_name" value="{{ row.guardian_name }}" aria-label="Guardian name"></td>
+            <td><input class="input" name="guardian_phone" value="{{ row.guardian_phone }}" aria-label="Guardian phone"></td>
+            <td><button class="btn btn-ghost btn-sm remove-row" type="button" title="Remove this line">✕</button></td>
+          </tr>
+        {% endfor %}
+        {% if not rows %}
+          {% for i in "123456" %}
+            <tr>
+              <td class="row-no"></td>
+              <td><input class="input" name="first_name" aria-label="First name"></td>
+              <td><input class="input" name="middle_name" aria-label="Middle name"></td>
+              <td><input class="input" name="surname" aria-label="Surname"></td>
+              <td>
+                <select class="input" name="gender" aria-label="Gender">
+                  <option value="">—</option><option value="M">Male</option><option value="F">Female</option>
+                </select>
+              </td>
+              <td><input class="input" type="date" name="date_of_birth" aria-label="Date of birth"></td>
+              <td><input class="input" name="guardian_name" aria-label="Guardian name"></td>
+              <td><input class="input" name="guardian_phone" aria-label="Guardian phone"></td>
+              <td><button class="btn btn-ghost btn-sm remove-row" type="button" title="Remove this line">✕</button></td>
+            </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-body flex between flex-wrap" style="border-top:1px solid var(--line)">
+    <div class="btn-row">
+      <button class="btn btn-outline btn-sm" type="button" id="add-five">{% icon "plus" %} Add 5 more rows</button>
+      <button class="btn btn-outline btn-sm" type="button" id="add-one">Add 1 row</button>
+      <span class="small muted"><span id="row-count">0</span> lines ready</span>
+    </div>
+    <button class="btn" type="submit">{% icon "check" %} Save all students</button>
+  </div>
+</form>
+
+<template id="row-template">
+  <tr>
+    <td class="row-no"></td>
+    <td><input class="input" name="first_name" aria-label="First name"></td>
+    <td><input class="input" name="middle_name" aria-label="Middle name"></td>
+    <td><input class="input" name="surname" aria-label="Surname"></td>
+    <td>
+      <select class="input" name="gender" aria-label="Gender">
+        <option value="">—</option><option value="M">Male</option><option value="F">Female</option>
+      </select>
+    </td>
+    <td><input class="input" type="date" name="date_of_birth" aria-label="Date of birth"></td>
+    <td><input class="input" name="guardian_name" aria-label="Guardian name"></td>
+    <td><input class="input" name="guardian_phone" aria-label="Guardian phone"></td>
+    <td><button class="btn btn-ghost btn-sm remove-row" type="button" title="Remove this line">✕</button></td>
+  </tr>
+</template>
+
+<div class="alert alert-info mt-2">
+  <strong>How the IDs work:</strong> each student gets a permanent ID such as <span class="code">SR/2026/0042</span> and an admission number. They never change, even after promotion.
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var body = document.getElementById('bulk-rows');
+  var template = document.getElementById('row-template');
+  var counter = document.getElementById('row-count');
+  function renumber() {
+    var rows = body.querySelectorAll('tr');
+    rows.forEach(function (row, index) {
+      row.querySelector('.row-no').textContent = index + 1;
+      var first = row.querySelector('input[name=first_name]');
+      if (first) { first.setAttribute('autocomplete', 'off'); }
+    });
+    counter.textContent = rows.length;
+  }
+  function addRows(count) {
+    for (var i = 0; i < count; i += 1) {
+      body.appendChild(template.content.cloneNode(true));
+    }
+    renumber();
+    var inputs = body.querySelectorAll('input[name=first_name]');
+    if (inputs.length) { inputs[inputs.length - (count > 0 ? count : 1)].focus(); }
+  }
+  document.getElementById('add-five').addEventListener('click', function () { addRows(5); });
+  document.getElementById('add-one').addEventListener('click', function () { addRows(1); });
+  body.addEventListener('click', function (event) {
+    if (event.target.classList.contains('remove-row')) {
+      var rows = body.querySelectorAll('tr');
+      if (rows.length > 1) {
+        event.target.closest('tr').remove();
+      } else {
+        event.target.closest('tr').querySelectorAll('input, select').forEach(function (field) { field.value = ''; });
+      }
+      renumber();
+    }
+  });
+  renumber();
+})();
+</script>
+{% endblock %}

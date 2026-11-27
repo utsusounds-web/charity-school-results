@@ -1,0 +1,127 @@
+{% extends "base.html" %}{% load ui humanize %}
+{% block title %}{{ student.full_name }} · {{ school.name }}{% endblock %}
+{% block page_title %}Student profile{% endblock %}
+{% block crumbs %}Students · {{ student.student_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="flex" style="gap:16px">
+    {% if student.photo %}<img class="photo-lg" src="/media/{{ student.photo.name }}" alt="{{ student.full_name }}">{% else %}<div class="photo-lg" style="display:grid;place-items:center;font-size:2rem;font-weight:700;color:var(--navy)">{{ student.initials }}</div>{% endif %}
+    <div>
+      <h1 style="margin-bottom:2px">{{ student.full_name }}</h1>
+      <p class="mb-1">{{ student.student_id }} · {{ student.admission_number }}</p>
+      <div class="btn-row">
+        <span class="badge {{ student.status|badge_class }}">{{ student.get_status_display }}</span>
+        <span class="badge badge-info">{{ student.classroom.display_name|default:"No class" }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/students/promote/?student={{ student.pk }}">{% icon "refresh" %} Promote / transfer</a>
+    <a class="btn" href="/students/{{ student.pk }}/edit/">{% icon "edit" %} Edit record</a>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1.6fr); align-items:start">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Personal details</h2></div>
+      <div class="card-body">
+        <div class="stat-line"><span>Gender</span><span class="v">{{ student.get_gender_display }}</span></div>
+        <div class="stat-line"><span>Date of birth</span><span class="v">{{ student.date_of_birth|date:"d M Y"|default:"—" }}</span></div>
+        <div class="stat-line"><span>Age</span><span class="v">{{ student.age|default:"—" }}</span></div>
+        <div class="stat-line"><span>Admitted</span><span class="v">{{ student.admission_date|date:"d M Y" }}</span></div>
+        <div class="stat-line"><span>Guardian</span><span class="v">{{ student.guardian_name|default:"—" }}</span></div>
+        <div class="stat-line"><span>Guardian phone</span><span class="v">{{ student.guardian_phone|default:"—" }}</span></div>
+        <div class="stat-line"><span>Address</span><span class="v" style="text-align:right;max-width:60%">{{ student.address|default:"—" }}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Class history</h2></div>
+      <div class="card-body">
+        {% if enrollments %}
+          <ul class="list-plain">
+            {% for enrollment in enrollments %}
+              <li>
+                <div><strong>{{ enrollment.classroom.display_name }}</strong><div class="small muted">{{ enrollment.session.name }}</div></div>
+                <span class="small muted">{{ enrollment.enrolled_on|date:"d M Y" }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}<p class="small muted">No class enrolment yet.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Promotion history</h2></div>
+      <div class="card-body">
+        {% if promotions %}
+          <ul class="list-plain">
+            {% for record in promotions %}
+              <li>
+                <div>
+                  <strong>{{ record.get_action_display }}</strong>
+                  <div class="small muted">{{ record.from_classroom.display_name|default:"—" }} → {{ record.to_classroom.display_name|default:"—" }}{% if record.note %} · {{ record.note }}{% endif %}</div>
+                </div>
+                <span class="small muted">{{ record.created_at|date:"d M Y" }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}<p class="small muted">No promotion records.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Term summaries</h2><a class="small" href="/reports/?student={{ student.pk }}">Generate report card</a></div>
+      {% if summaries %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Term</th><th>Class</th><th>Subjects</th><th>Average</th><th>Position</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for summary in summaries %}
+                <tr>
+                  <td>{{ summary.term.name }}<div class="small muted">{{ summary.term.session.name }}</div></td>
+                  <td>{{ summary.classroom.display_name }}</td>
+                  <td class="tabular">{{ summary.subjects_complete }}/{{ summary.subjects_offered }}</td>
+                  <td class="tabular"><strong>{{ summary.average|default:"—" }}</strong></td>
+                  <td class="tabular">{% if summary.position %}{{ summary.position }} of {{ summary.class_size }}{% else %}—{% endif %}</td>
+                  <td><span class="badge {{ summary.status|badge_class }}">{{ summary.get_status_display }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty"><p>No computed results yet for this student.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Subject results</h2></div>
+      {% if results %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Subject</th><th>Term</th><th>Total</th><th>Final %</th><th>Grade</th><th>Remark</th></tr></thead>
+            <tbody>
+              {% for result in results %}
+                <tr>
+                  <td class="name">{{ result.subject.name }}</td>
+                  <td>{{ result.term.name }}<div class="small muted">{{ result.term.session.name }}</div></td>
+                  <td class="tabular">{{ result.raw_total|floatformat:"-2" }} / {{ result.max_total|floatformat:"-2" }}</td>
+                  <td class="tabular">{{ result.final_percentage|default:"—" }}</td>
+                  <td>{% if result.grade %}<strong>{{ result.grade }}</strong>{% else %}<span class="badge badge-returned">Incomplete</span>{% endif %}</td>
+                  <td class="small">{{ result.remark|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty"><p>No score has been recorded for this student yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

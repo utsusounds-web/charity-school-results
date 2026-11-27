@@ -1,0 +1,96 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Students · {{ school.name }}{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block crumbs %}People · {{ total }} record{{ total|pluralize }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Student records</h1>
+    <p>Permanent student IDs are generated automatically and survive promotion and transfers.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/students/import/">{% icon "upload" %} Import Excel</a>
+    <a class="btn btn-outline" href="/students/export/?{{ querystring }}">{% icon "download" %} Export</a>
+    <a class="btn btn-outline" href="/students/add/">{% icon "plus" %} One student</a>
+    <a class="btn" href="/students/add-many/">{% icon "grid" %} Add many at once</a>
+  </div>
+</div>
+
+<form class="card card-pad mb-2 search-form" method="get">
+  <div class="field grow" style="min-width:240px">
+    <label>Search</label>
+    <input class="input" type="search" name="q" value="{{ query }}" placeholder="Name, student ID or admission number">
+  </div>
+  <div class="field">
+    <label>Class</label>
+    <select name="classroom" class="input">
+      <option value="">All classes</option>
+      {% for room in classrooms %}
+        <option value="{{ room.pk }}" {% if classroom_id == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.display_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label>Status</label>
+    <select name="status" class="input">
+      <option value="">All</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-navy" type="submit">{% icon "search" %} Filter</button>
+  <a class="btn btn-ghost" href="/students/">Reset</a>
+</form>
+
+<div class="card">
+  {% if page_obj.object_list %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Student</th><th>Student ID</th><th>Admission no.</th><th>Class</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for student in page_obj.object_list %}
+            <tr>
+              <td>
+                <div class="student-cell">
+                  {% if student.photo %}<img class="photo" src="/media/{{ student.photo.name }}" alt="">{% else %}<span class="initial">{{ student.initials }}</span>{% endif %}
+                  <div>
+                    <div class="name">{{ student.full_name }}</div>
+                    <div class="small muted">{{ student.get_gender_display }}{% if student.age %} · {{ student.age }} years{% endif %}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="tabular">{{ student.student_id }}</td>
+              <td class="tabular">{{ student.admission_number }}</td>
+              <td>{{ student.classroom.display_name|default:"—" }}</td>
+              <td><span class="badge {{ student.status|badge_class }}">{{ student.get_status_display }}</span></td>
+              <td class="right nowrap">
+                <a class="btn btn-outline btn-sm" href="/students/{{ student.pk }}/">Open</a>
+                <a class="btn btn-ghost btn-sm" href="/students/{{ student.pk }}/edit/">Edit</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-body flex between" style="border-top:1px solid var(--line)">
+      <span class="small muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      <div class="btn-row">
+        {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}&{{ querystring }}">Previous</a>{% endif %}
+        {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}&{{ querystring }}">Next</a>{% endif %}
+      </div>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h3>No students found</h3>
+      <p>{% if query or classroom_id or status %}Try clearing the filters.{% else %}Add a whole class in one page, or import an Excel sheet.{% endif %}</p>
+      <div class="btn-row" style="justify-content:center">
+        <a class="btn" href="/students/add-many/">{% icon "grid" %} Add many students</a>
+        <a class="btn btn-outline" href="/students/add/">{% icon "plus" %} Add one</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

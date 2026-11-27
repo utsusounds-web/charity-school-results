@@ -1,0 +1,170 @@
+{% extends "base.html" %}{% load static ui %}
+{% block title %}Dashboard · {{ school.name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block crumbs %}{% if active_term %}{{ active_term.session.name }} · {{ active_term.name }}{% else %}No active term{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Good day, {{ request.user.first_name|default:request.user.username }}</h1>
+    <p>Live figures from the school database{% if active_term %} for {{ active_term.name }}, {{ active_term.session.name }}{% endif %}.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/connect/">{% icon "connect" %} Teacher connection</a>
+    <a class="btn" href="/students/add/">{% icon "plus" %} Register student</a>
+  </div>
+</div>
+
+{% if not active_term %}
+  <div class="alert alert-warn mb-2">
+    No active term is set. <a href="/academics/sessions/">Activate a session and term</a> so teachers can enter scores.
+  </div>
+{% endif %}
+
+<div class="grid grid-5 mb-2">
+  <div class="card kpi">
+    <span class="kpi-label">Students</span>
+    <span class="kpi-value tabular">{{ stats.students }}</span>
+    <span class="kpi-sub">Active registrations</span>
+  </div>
+  <div class="card kpi alt">
+    <span class="kpi-label">Teachers</span>
+    <span class="kpi-value tabular">{{ stats.teachers }}</span>
+    <span class="kpi-sub">Active accounts</span>
+  </div>
+  <div class="card kpi alt">
+    <span class="kpi-label">Classes</span>
+    <span class="kpi-value tabular">{{ stats.classes }}</span>
+    <span class="kpi-sub">{{ stats.subjects }} subjects offered</span>
+  </div>
+  <div class="card kpi warn-kpi">
+    <span class="kpi-label">Pending sheets</span>
+    <span class="kpi-value tabular">{{ stats.pending }}</span>
+    <span class="kpi-sub">Draft or returned</span>
+  </div>
+  <div class="card kpi ok">
+    <span class="kpi-label">Approved</span>
+    <span class="kpi-value tabular">{{ stats.approved }}</span>
+    <span class="kpi-sub">{{ stats.submitted }} awaiting review</span>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items:start">
+  <div class="stack">
+    {% if setup_remaining %}
+      <div class="card" data-tour="setup">
+        <div class="card-head">
+          <h2>Getting started</h2>
+          <span class="small muted">{{ setup_done }} of {{ setup_total }} done</span>
+        </div>
+        <div class="card-body">
+          <div class="progress mb-2"><span style="width: {{ setup_percent }}%"></span></div>
+          <ul class="setup-list">
+            {% for step in setup_steps %}
+              <li class="{% if step.done %}is-done{% endif %}">
+                <span class="setup-check">{% if step.done %}{% icon "check" %}{% endif %}</span>
+                <div class="grow">
+                  <div class="setup-label">{{ step.label }}</div>
+                  <div class="small muted">{{ step.hint }}</div>
+                </div>
+                {% if not step.done %}<a class="btn btn-outline btn-sm" href="{{ step.url }}">Start</a>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Term progress</h2>
+        <span class="small muted">{{ completion }}% of sheets in review or approved</span>
+      </div>
+      <div class="card-body">
+        <div class="progress mb-2"><span style="width: {{ completion }}%"></span></div>
+        <div class="grid grid-3" style="gap:10px">
+          <div class="stat-line" style="border:0"><span>Total sheets</span><span class="v">{{ stats.sheets_total }}</span></div>
+          <div class="stat-line" style="border:0"><span>Submitted</span><span class="v">{{ stats.submitted }}</span></div>
+          <div class="stat-line" style="border:0"><span>Incomplete results</span><span class="v">{{ stats.incomplete }}</span></div>
+        </div>
+        <div class="btn-row mt-2">
+          <a class="btn btn-outline btn-sm" href="/score-sheets/">Open score sheet monitor</a>
+          <a class="btn btn-outline btn-sm" href="/results/">Result review</a>
+          <a class="btn btn-outline btn-sm" href="/reports/">Report cards</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Score sheets needing attention</h2>
+        <a class="small" href="/score-sheets/">View all</a>
+      </div>
+      {% if pending_sheets %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Class</th><th>Subject</th><th>Teacher</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for sheet in pending_sheets %}
+              <tr>
+                <td class="name">{{ sheet.assignment.classroom.display_name }}</td>
+                <td>{{ sheet.assignment.subject.name }}</td>
+                <td>{{ sheet.assignment.teacher.full_name }}</td>
+                <td><span class="badge {{ sheet.status|badge_class }}">{{ sheet.get_status_display }}</span></td>
+                <td class="right"><a class="btn btn-outline btn-sm" href="/results/{{ sheet.pk }}/">Review</a></td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty"><h3>Nothing pending</h3><p>Every score sheet for this term has been submitted or approved.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Quick actions</h2></div>
+      <div class="card-body">
+        <div class="quick-actions">
+          <a class="quick-action" href="/students/add-many/">{% icon "grid" %} Add many students <span>Type a whole class on one page.</span></a>
+          <a class="quick-action" href="/teachers/add-many/">{% icon "grid" %} Add many teachers <span>Creates usernames and one-time passwords.</span></a>
+          <a class="quick-action" href="/academics/assignments/">{% icon "user" %} Allocate a subject <span>The record sheet is created immediately.</span></a>
+          <a class="quick-action" href="/assessments/">{% icon "assessments" %} Configure assessments <span>CA, exam, projects and weighting.</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Connection</h2><span class="badge badge-active">Offline LAN</span></div>
+      <div class="card-body">
+        <p class="small muted">Teachers join the school Wi-Fi and scan this code once.</p>
+        <div class="qr-box mb-2"><img src="/qr.png" alt="Teacher connection QR code"></div>
+        <p class="url-box small mb-1">{{ teacher_url }}</p>
+        <a class="btn btn-outline btn-sm" href="/connect/">Connection settings &amp; instructions</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Recent activity</h2></div>
+      <div class="card-body" style="padding-top:6px">
+        {% if recent %}
+          <div class="activity-list">
+            {% for event in recent %}
+              <div class="activity-item">
+                <span class="activity-dot"></span>
+                <div>
+                  <div style="font-size:.84rem">{{ event.title }}</div>
+                  <div class="when">{{ event.detail }} · {{ event.created_at|timesince }} ago</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small muted">Activity will appear here as work is done.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

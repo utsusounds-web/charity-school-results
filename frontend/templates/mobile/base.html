@@ -1,0 +1,66 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2545">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="{{ school.name|default:app_short }}">
+  <title>{% block title %}{{ school.name|default:app_name }}{% endblock %}</title>
+  <link rel="manifest" href="/m/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="mobile-shell {% block shell_class %}{% endblock %}">
+  {% block top %}
+    <header class="mobile-top">
+      <div class="row">
+        <span class="back">{{ school.name|default:app_name }}</span>
+        <span class="pill-online" data-net-pill>Online</span>
+      </div>
+      <h1>{% block top_title %}Teacher portal{% endblock %}</h1>
+      <div class="sub">
+        {% if active_term %}{{ active_term.name }} · {{ active_term.session.name }}{% else %}No active term{% endif %}
+      </div>
+    </header>
+  {% endblock %}
+
+  <div class="offline-banner" data-offline-banner hidden>
+    <span>Offline — your entries are saved on this device and sync automatically.</span>
+    <span class="pending-badge" data-queue-count>0 pending</span>
+  </div>
+
+  <main class="mobile-content">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block bottom_nav %}
+    <nav class="mobile-bottom no-print">
+      <a href="/m/" class="{% if active == 'home' %}active{% endif %}">{% icon "home" %}Home</a>
+      <a href="/m/classes/" class="{% if active == 'classes' %}active{% endif %}">{% icon "book" %}My classes</a>
+      <a href="/m/pending/" class="{% if active == 'pending' %}active{% endif %}">{% icon "clock" %}Pending <span class="nav-count" data-queue-count hidden>0</span></a>
+      <a href="/m/help/" class="{% if active == 'help' %}active{% endif %}">{% icon "help" %}Help</a>
+      <a href="/m/profile/" class="{% if active == 'profile' %}active{% endif %}">{% icon "user" %}Account</a>
+    </nav>
+  {% endblock %}
+</div>
+<div class="toast-wrap" id="toast-wrap"></div>
+<script src="{% static 'mobile/common.js' %}"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/m/sw.js", {scope: "/m/"}).catch(function () {});
+  }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

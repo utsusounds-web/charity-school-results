@@ -1,0 +1,133 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}My classes · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>My classes and subjects</h1>
+    <div class="sub">{% if term %}{{ term.name }} · {{ term.session.name }}{% else %}No active term{% endif %}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  {% if not teacher %}
+    <div class="mobile-card">
+      <div class="empty">
+        <h3>Teacher profile not linked</h3>
+        <p>Ask the school administrator to add you under Teachers, then sign in again.</p>
+      </div>
+    </div>
+  {% elif not term %}
+    <div class="mobile-card">
+      <div class="empty">
+        <h3>No active term</h3>
+        <p>The school administrator must activate the current term before record sheets can be created.</p>
+      </div>
+    </div>
+  {% else %}
+
+    <div class="section-title">
+      <h2>Your record sheets</h2>
+      <span class="small muted">{{ assignments|length }} class{{ assignments|length|pluralize:"es" }}</span>
+    </div>
+
+    {% for assignment in assignments %}
+      {% with sheet=sheet_by_assignment|get_item:assignment.pk %}
+        <a class="assignment-card" href="{% if sheet %}/m/sheet/{{ sheet.pk }}/{% else %}/m/{% endif %}">
+          <div class="assignment-card-top">
+            <div>
+              <div class="subject">{{ assignment.subject.name }}</div>
+              <div class="meta left">{{ assignment.classroom.display_name }}</div>
+            </div>
+            {% if sheet %}<span class="badge {{ sheet.status|badge_class }}">{{ sheet.get_status_display }}</span>{% endif %}
+          </div>
+          <div class="meta">
+            <span>{% if sheet %}Open score sheet{% else %}Sheet will be created by the administrator{% endif %}</span>
+            <span>Open →</span>
+          </div>
+        </a>
+      {% endwith %}
+    {% empty %}
+      <div class="mobile-card">
+        <div class="empty" style="padding:22px">
+          <p style="margin:0">You have not claimed a class yet. Use the form below — your record sheet is created immediately.</p>
+        </div>
+      </div>
+    {% endfor %}
+
+    <div class="mobile-card" style="margin-top:16px">
+      <div class="head"><strong>Take a class and subject</strong></div>
+      <div class="notepad">
+        <a class="btn btn-outline btn-sm" href="/m/setup/" style="width:100%;margin-bottom:12px">{% icon "check" size=15 %} Choose all my subjects at once</a>
+        <p class="small muted" style="margin-top:0">Choose the class you teach and the subject. A record sheet appears at once so you can start entering scores.</p>
+        <form method="post" id="claim-form">
+          {% csrf_token %}
+          <div class="field">
+            <label for="class-picker">Class</label>
+            <select class="input" id="class-picker" name="classroom" required>
+              <option value="">Choose a class…</option>
+              {% for classroom_id, name in classrooms %}
+                <option value="{{ classroom_id }}">{{ name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="subject-picker">Subject</label>
+            <select class="input" id="subject-picker" name="subject" required disabled>
+              <option value="">Choose a class first…</option>
+              {% for offer in offers %}
+                <option value="{{ offer.subject_id }}" data-classroom="{{ offer.classroom_id }}"
+                  {% if offer.taken %}data-taken="{{ offer.taken.teacher.full_name }}"{% endif %}>
+                  {{ offer.subject.name }}{% if offer.taken %} — taken by {{ offer.taken.teacher.full_name }}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <div class="help" id="taken-hint" hidden></div>
+          </div>
+          <button class="btn" type="submit" style="width:100%">{% icon "sheets" %} Give me this record sheet</button>
+        </form>
+        <p class="small muted" style="margin:12px 0 0">If the subject you teach is not listed, ask the administrator to add it to the class under <em>Subjects</em>.</p>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var picker = document.getElementById('class-picker');
+  var subject = document.getElementById('subject-picker');
+  if (!picker || !subject) { return; }
+  var hint = document.getElementById('taken-hint');
+  var options = Array.prototype.slice.call(subject.querySelectorAll('option[data-classroom]'));
+  function filter() {
+    var classroom = picker.value;
+    var visible = 0;
+    var takenName = '';
+    options.forEach(function (option) {
+      var match = classroom && option.dataset.classroom === classroom;
+      option.hidden = !match;
+      option.disabled = !match || Boolean(option.dataset.taken);
+      if (match && !option.dataset.taken) { visible += 1; }
+      if (match && option.dataset.taken && !takenName) { takenName = option.dataset.taken; }
+    });
+    subject.disabled = !classroom || visible === 0;
+    subject.value = '';
+    subject.querySelector('option[value=""]').textContent = !classroom
+      ? 'Choose a class first…'
+      : (visible === 0 ? 'No free subject in this class' : 'Choose a subject…');
+    if (hint) {
+      if (classroom && visible === 0 && takenName) {
+        hint.hidden = false;
+        hint.textContent = 'Every subject in this class is already allocated, for example to ' + takenName + '. Ask the administrator to change it.';
+      } else {
+        hint.hidden = true;
+        hint.textContent = '';
+      }
+    }
+  }
+  picker.addEventListener('change', filter);
+  filter();
+})();
+</script>
+{% endblock %}

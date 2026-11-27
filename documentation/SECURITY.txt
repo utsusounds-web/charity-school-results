@@ -1,0 +1,110 @@
+Charity School Results — Security and Data Protection
+Version 1.2.1 · Storytellers Nigeria
+
+THREAT MODEL
+The server is a single school computer on a private LAN. The application
+protects student data from ordinary network users and accidental loss. It does
+not defend against a person with administrator rights on the server computer,
+physical theft of the computer, or a compromised Windows installation. Those are
+controlled with Windows account security, disk encryption and physical locks.
+
+ACCOUNTS AND PERMISSIONS
+- Every user signs in with a personal account and a password hashed by Django's
+  password hasher. Plain passwords are never stored or logged. Passwords created
+  by bulk teacher entry are shown once to the administrator and stored only as
+  hashes. A signed-in teacher can change her own password from the phone Account
+  page after confirming the current password; password changes are logged.
+- There is no default administrator account and no universal password. The
+  first administrator is created in the first-run wizard by the person at the
+  server.
+- Roles: administrator, exams officer and teacher. Permissions are enforced in
+  server-side views and API endpoints, never only by hiding buttons.
+- Login attempts are limited (5 failures in 10 minutes) to slow password
+  guessing. Sessions expire after 12 hours and are renewed while in use.
+- Teachers may only edit score sheets allocated to them. The API checks the
+  allocation and the sheet state on every save. A teacher cannot change another
+  teacher's subject, an approved sheet or a published result.
+- Self-registration only creates an allocation for the signed-in teacher when
+  nobody else holds that class and subject; a claim held by another teacher is
+  refused and must be changed by an administrator. Every claim is recorded in
+  the activity log.
+- Teacher sign-up is off unless an administrator creates a school sign-up code.
+  The code is stored only as a salted password hash, shown once and never
+  logged; it is compared with a constant-time check. Turning sign-up off blocks
+  all new accounts immediately, while existing accounts still sign in.
+- A form teacher claims a class with a per-class code, also stored only as a
+  salted hash and shown once. Only one form teacher exists per class and
+  session, and a claim held by another teacher is refused. The class folder is
+  readable by the form teacher, examinations officers and administrators, but
+  remarks are writable only by the form teacher or an administrator. This is
+  enforced in the view, not by hiding buttons.
+- Self-registered accounts choose their own password, so the Django password
+  validators (length, common password, numeric-only, similarity to the name)
+  run on the server before the account is created.
+
+TRANSPORT
+- HTTPS is enabled with a locally generated certificate authority. TLS 1.2 or
+  newer is required.
+- Session and CSRF cookies are marked Secure when HTTPS is enabled; the session
+  cookie is HttpOnly. Clickjacking is blocked (X-Frame-Options DENY), MIME
+  sniffing is blocked, and a same-origin referrer policy is set.
+- The internal HTTP port is bound to 127.0.0.1. Only the TLS proxy listens on
+  the LAN.
+- Windows Firewall opens TCP 443 for Private and Domain networks. The
+  PostgreSQL port 5544 is bound to 127.0.0.1 and is never opened for phones.
+
+DATABASE AND FILE SAFETY
+- PostgreSQL uses SCRAM password authentication. The database password and the
+  Django secret key are random values generated at install time and stored in
+  configuration.json, readable only by Administrators and SYSTEM.
+- Uploaded photos and generated reports live under ProgramData, not in the web
+  root. Media downloads require a signed-in user. Report PDFs are only generated
+  for published results and downloads are recorded in the activity log.
+- Paths from backups are checked so a malicious ZIP cannot write outside the
+  media folder (zip-slip protection).
+- Restores always create a pre-restore safety backup and verify the backup's
+  SHA-256 checksum first.
+- Backups include the database and uploaded media. Store copies off the server
+  computer; a backup on the same disk does not survive disk failure.
+
+AUDIT
+The activity log records sign-ins and failures, student and staff changes,
+bulk entry runs, teacher self-registration of accounts, classes and subjects,
+form teacher claims, school and class code creation and clearing, password
+changes and resets, score submissions and approvals, returns and reopenings
+(with reasons), remarks changes, report downloads, backup and restore actions,
+and configuration changes, including the user, time and relevant identifiers.
+Codes and passwords themselves are never written to the log.
+
+OFFLINE COPIES ON A TEACHER'S PHONE
+- To let a teacher keep working when the Wi-Fi or the server is down, the phone
+  browser stores two things in its own storage: unsent changes (IndexedDB write-
+  ahead queue) and a copy of the teacher pages that teacher has opened (service
+  worker cache, capped at 40 pages).
+- These copies stay on the phone. They are not sent anywhere else. They can
+  contain student names, scores and remarks, so they are only as private as the
+  phone.
+- The copies are only made after a signed-in request to the school server; a
+  different person cannot download them from the server.
+- On a shared phone, sign out and use "Clear offline page copies" on the Pending
+  page. Do not use "Clear local drafts" unless the administrator confirms,
+  because that removes unsent work.
+- Clearing the browser's site data or uninstalling the browser removes both the
+  queue and the copies. The server keeps everything it has already confirmed.
+
+WHAT THIS APPLICATION DOES NOT DO
+- It does not encrypt the database at rest. Use Windows BitLocker if the server
+  computer may be stolen.
+- It does not install certificates on phones without the phone owner's action.
+- It cannot protect data after a teacher's phone is unlocked and left unattended;
+  sign out of the portal on shared phones.
+- It does not allow remote access from outside the school network and should
+  never be exposed to the internet.
+
+OPERATIONAL CHECKLIST
+1. Use a dedicated Windows account for the server with a strong password.
+2. Enable BitLocker on the server drive.
+3. Keep phone certificates limited to school devices.
+4. Review the activity log weekly.
+5. Copy backups to an external drive weekly and verify one restore each term.
+6. Remove accounts promptly when staff leave.

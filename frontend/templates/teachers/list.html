@@ -1,0 +1,61 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Teachers · {{ school.name }}{% endblock %}
+{% block page_title %}Teachers{% endblock %}
+{% block crumbs %}People · Teaching staff{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Teaching staff</h1><p>Each teacher gets a unique login for entering scores from a phone or computer on the school network.</p></div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/teachers/import/">{% icon "upload" %} Import Excel</a>
+    <a class="btn btn-outline" href="/teachers/add/">{% icon "plus" %} One teacher</a>
+    <a class="btn" href="/teachers/add-many/">{% icon "grid" %} Add many at once</a>
+  </div>
+</div>
+<form class="card card-pad mb-2 search-form" method="get">
+  <div class="field grow"><label>Search</label><input class="input" type="search" name="q" value="{{ query }}" placeholder="Name, username or staff ID"></div>
+  <button class="btn btn-navy" type="submit">{% icon "search" %} Search</button>
+</form>
+<div class="card">
+  {% if page_obj.object_list %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Teacher</th><th>Staff ID</th><th>Username</th><th>Class allocations</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for teacher in page_obj.object_list %}
+            <tr>
+              <td>
+                <div class="student-cell">
+                  {% if teacher.photo %}<img class="photo" src="/media/{{ teacher.photo.name }}" alt="">{% else %}<span class="initial">{{ teacher.full_name|slice:":1" }}</span>{% endif %}
+                  <div><div class="name">{{ teacher.full_name }}</div><div class="small muted">{{ teacher.user.email|default:"No email" }}</div></div>
+                </div>
+              </td>
+              <td class="tabular">{{ teacher.staff_id }}</td>
+              <td class="tabular">{{ teacher.user.username }}</td>
+              <td class="tabular">{{ teacher.assignment_count }}</td>
+              <td>{% if teacher.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-inactive">Disabled</span>{% endif %}</td>
+              <td class="right nowrap">
+                <a class="btn btn-outline btn-sm" href="/teachers/{{ teacher.pk }}/edit/">Open</a>
+                <a class="btn btn-ghost btn-sm" href="/teachers/{{ teacher.pk }}/password/">Password</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-body flex between" style="border-top:1px solid var(--line)">
+      <span class="small muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      <div class="btn-row">
+        {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ query }}">Previous</a>{% endif %}
+        {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ query }}">Next</a>{% endif %}
+      </div>
+    </div>
+  {% else %}
+    <div class="empty"><h3>No teachers yet</h3><p>Add your staff and give each one a phone login.</p>
+      <div class="btn-row" style="justify-content:center">
+        <a class="btn" href="/teachers/add-many/">{% icon "grid" %} Add many teachers</a>
+        <a class="btn btn-outline" href="/teachers/add/">{% icon "plus" %} Add one</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Teachers imported · {{ school.name }}{% endblock %}
+{% block page_title %}Teacher import complete{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ created|length }} teacher account(s) created</h1><p>Share each username and password privately with the teacher.</p></div>
+  <div class="btn-row"><a class="btn" href="/teachers/">{% icon "teachers" %} View teachers</a></div>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Created</h2></div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Username</th><th>Staff ID</th></tr></thead><tbody>
+      {% for teacher in created %}<tr><td>{{ teacher.full_name }}</td><td class="tabular">{{ teacher.user.username }}</td><td class="tabular">{{ teacher.staff_id }}</td></tr>{% empty %}<tr><td colspan="3" class="muted">None</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Skipped</h2></div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Row</th><th>Reason</th></tr></thead><tbody>
+      {% for row, reason in skipped %}<tr><td class="tabular">#{{ row }}</td><td class="small">{{ reason }}</td></tr>{% empty %}<tr><td colspan="2" class="muted">None</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+</div>
+{% endblock %}

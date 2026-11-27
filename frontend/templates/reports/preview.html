@@ -1,0 +1,125 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ student.formal_name }} · Report card{% endblock %}
+{% block page_title %}Report card preview{% endblock %}
+{% block crumbs %}Report cards · Preview{% endblock %}
+{% block head %}
+<style>
+  .report-title-bar { background: var(--navy); color: #fff; text-align: center; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .86rem; padding: 9px 12px; margin-bottom: 14px; }
+  .report-head { position: relative; }
+  .report-head .photo { width: 68px; height: 82px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 3px; margin-left: auto; }
+  .report-grid.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .report-summary { display: flex; gap: 20px; align-items: flex-start; margin-top: 14px; flex-wrap: wrap; }
+  .report-summary table { font-size: .78rem; border-collapse: collapse; }
+  .report-summary td { border: 1px solid #cbd5e1; padding: 5px 9px; }
+  .report-summary td:first-child { color: #64748b; }
+  .report-bands { flex: 1; min-width: 260px; font-size: .74rem; color: #475569; }
+  .report-bands strong { color: #0b2545; }
+  .report-sign span { display: block; font-size: .72rem; color: #64748b; margin-top: 4px; }
+  .report-footer-note { margin-top: 18px; font-size: .7rem; color: #64748b; }
+  @media (max-width: 760px) {
+    .report-grid.wide { grid-template-columns: 1fr 1fr; }
+    .report-head .photo { display: none; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div>
+    <h1>{{ student.formal_name }}</h1>
+    <p>{{ classroom.display_name }} · {{ term.name }} {{ session.name }} · Published {{ summary.published_at|date:"d M Y" }}</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-ghost" href="/reports/?term={{ term.pk }}&classroom={{ classroom.pk }}">Back</a>
+    <a class="btn btn-outline" href="/reports/remarks/?term={{ term.pk }}&classroom={{ classroom.pk }}">{% icon "edit" %} Remarks</a>
+    <button class="btn btn-outline" type="button" onclick="window.print()">{% icon "printer" %} Print</button>
+    <a class="btn btn-navy" href="/reports/{{ summary.pk }}/pdf/">{% icon "download" %} Download PDF</a>
+  </div>
+</div>
+
+{% if not complete %}
+  <div class="alert alert-warn no-print">One or more subjects are incomplete for this student. The report shows the published values exactly as approved.</div>
+{% endif %}
+
+<div class="report-sheet">
+  <div class="report-head">
+    {% if school.logo %}<img class="logo" src="/media/{{ school.logo.name }}" alt="{{ school.name }} logo">{% endif %}
+    <div>
+      <div class="school-name">{{ school.name|default:"School" }}</div>
+      <div class="school-meta">
+        {{ school.address|linebreaksbr }}{% if school.address %}<br>{% endif %}
+        {% if school.phone %}{{ school.phone }}{% endif %}{% if school.phone and school.email %} · {% endif %}{{ school.email }}
+        {% if school.motto %}<br><em>{{ school.motto }}</em>{% endif %}
+      </div>
+    </div>
+    {% if student.photo %}<img class="photo" src="/media/{{ student.photo.name }}" alt="{{ student.formal_name }}">{% endif %}
+  </div>
+
+  <div class="report-title-bar">{{ term.name }} report card · {{ session.name }}</div>
+
+  <div class="report-grid wide">
+    <div><div class="label">Student</div><strong>{{ student.formal_name }}</strong></div>
+    <div><div class="label">Student ID</div><strong>{{ student.student_id }}</strong></div>
+    <div><div class="label">Class</div><strong>{{ classroom.display_name }}</strong></div>
+    <div><div class="label">Admission no.</div><strong>{{ student.admission_number }}</strong></div>
+    <div><div class="label">Position in class</div><strong>{% if show_position %}{{ summary.position }} of {{ summary.class_size }}{% else %}—{% endif %}</strong></div>
+    <div><div class="label">Class average</div><strong>{{ summary.class_average|floatformat:2|default:"—" }}</strong></div>
+    <div><div class="label">Attendance</div><strong>{% if show_attendance %}{{ attendance }}{% else %}—{% endif %}</strong></div>
+    <div><div class="label">Next term begins</div><strong>{% if next_term %}{{ next_term|date:"d M Y" }}{% else %}—{% endif %}</strong></div>
+  </div>
+
+  <table class="report-table">
+    <thead>
+      <tr>
+        <th>Subject</th>
+        {% for column in columns %}<th>{{ column }}</th>{% endfor %}
+        <th>Total</th><th>%</th><th>Grade</th><th>Remark</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <td class="subject-name">{{ row.subject }}</td>
+          {% for value in row.cells %}<td>{{ value }}</td>{% endfor %}
+          <td>{{ row.raw_total }} / {{ row.max_total }}</td>
+          <td>{{ row.percentage }}</td>
+          <td><strong>{{ row.grade }}</strong></td>
+          <td>{{ row.remark }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="{{ columns|length|add:5 }}" class="muted">No subject results recorded.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="report-summary">
+    <table>
+      <tr><td>Subjects offered</td><td><strong>{{ summary.subjects_offered }}</strong></td></tr>
+      <tr><td>Complete subjects</td><td><strong>{{ summary.subjects_complete }}</strong></td></tr>
+      <tr><td>Total score</td><td><strong>{{ summary.total_score|floatformat:2 }}</strong></td></tr>
+      <tr><td>Average</td><td><strong>{{ summary.average|floatformat:2|default:"—" }}</strong></td></tr>
+    </table>
+    <div class="report-bands">
+      <strong>Grading key</strong><br>
+      {% for band in bands %}{{ band.grade }}: {{ band.lower|floatformat:"-1" }}–{{ band.upper|floatformat:"-1" }} {{ band.remark }}{% if not forloop.last %} · {% endif %}{% empty %}No grade scale configured.{% endfor %}
+    </div>
+  </div>
+
+  <div class="report-remarks">
+    <div>
+      <div class="label">Class teacher's remark</div>
+      <p>{{ summary.class_teacher_remark|default:"—" }}</p>
+    </div>
+    <div>
+      <div class="label">Principal's remark</div>
+      <p>{{ summary.principal_remark|default:"—" }}</p>
+    </div>
+  </div>
+
+  <div class="report-sign">
+    <div>Class teacher's signature<span>Date: ____________________</span></div>
+    <div>{% if school.principal_name %}{{ school.principal_name }} · {% endif %}Principal's signature<span>Date: ____________________</span></div>
+  </div>
+
+  <div class="report-footer-note">{{ school.report_footer_note }}</div>
+</div>
+{% endblock %}

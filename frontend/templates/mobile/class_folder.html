@@ -1,0 +1,76 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}{{ classroom.display_name }} · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/class/">{% icon "arrow-left" size=14 %} Class folders</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>{{ classroom.display_name }}</h1>
+    <div class="sub">{% if form_teacher %}Form teacher: {{ form_teacher.teacher.full_name }} · {% endif %}{% if term %}{{ term.name }} · {{ term.session.name }}{% else %}No active term{% endif %}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  {% if not term %}
+    <div class="mobile-card">
+      <div class="empty"><h3>No active term</h3><p>Scores and results appear when a term is active.</p></div>
+    </div>
+  {% else %}
+    <div class="section-title">
+      <h2>Subject folders</h2>
+      <span class="small muted">{{ sheets|length }} subject{{ sheets|length|pluralize }}</span>
+    </div>
+    <div class="mobile-card">
+      <div class="notepad">
+        <p class="small muted" style="margin-top:0">Every subject teacher's sheet arrives here automatically. You never enter another teacher's scores.</p>
+        {% for sheet in sheets %}
+          <div class="folder-row">
+            <div>
+              <strong>{{ sheet.assignment.subject.name }}</strong>
+              <div class="small muted">{{ sheet.assignment.teacher.full_name }} · {{ sheet.scored }} score{{ sheet.scored|pluralize }} entered</div>
+            </div>
+            <span class="badge {{ sheet.status|badge_class }}">{{ sheet.get_status_display }}</span>
+          </div>
+        {% empty %}
+          <div class="empty" style="padding:14px"><p style="margin:0">No subject sheet for this class yet. Subject teachers create theirs when they choose their subjects.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="section-title">
+      <h2>Students</h2>
+      <span class="small muted">{{ students|length }} enrolled</span>
+    </div>
+    {% for row in students %}
+      <a class="assignment-card" href="/m/class/{{ classroom.pk }}/student/{{ row.student.pk }}/">
+        <div class="assignment-card-top">
+          <div>
+            <div class="subject">{{ row.student.formal_name }}</div>
+            <div class="meta left">{{ row.student.student_id }}</div>
+          </div>
+          {% if row.summary %}
+            <span class="badge {% if row.summary.subjects_offered and row.summary.subjects_complete >= row.summary.subjects_offered %}badge-approved{% else %}badge-warning{% endif %}">
+              {{ row.summary.subjects_complete }}/{{ row.summary.subjects_offered }} subjects
+            </span>
+          {% else %}
+            <span class="badge badge-inactive">No scores yet</span>
+          {% endif %}
+        </div>
+        <div class="meta">
+          <span>
+            {% if row.summary and row.summary.average is not None %}Average {{ row.summary.average|floatformat:2 }}{% else %}Average —{% endif %}
+            {% if row.summary and row.summary.position %}· Position {{ row.summary.position }} of {{ row.summary.class_size }}{% endif %}
+          </span>
+          <span>Open result →</span>
+        </div>
+        {% if row.summary and row.summary.class_teacher_remark %}
+          <div class="small muted" style="margin-top:8px">Remark: {{ row.summary.class_teacher_remark|truncatechars:70 }}</div>
+        {% endif %}
+      </a>
+    {% empty %}
+      <div class="mobile-card">
+        <div class="empty"><h3>No students</h3><p>Add students to {{ classroom.display_name }} under Students in the administrator portal.</p></div>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

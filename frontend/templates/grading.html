@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Grading scale · {{ school.name }}{% endblock %}
+{% block page_title %}Grading scale{% endblock %}
+{% block crumbs %}Results · Grading{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Grading configuration</h1><p>Grade boundaries are fully editable. Ranges may not overlap, and calculations always use the default scale.</p></div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); align-items:start">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head">
+        <h2>{{ selected.name|default:"No scale selected" }}{% if selected.is_default %} <span class="badge badge-active">Default</span>{% endif %}</h2>
+        <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="set_default"><input type="hidden" name="scale" value="{{ selected.pk }}"><button class="btn btn-outline btn-sm" type="submit" {% if not selected or selected.is_default %}disabled{% endif %}>Set as default</button></form>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Grade</th><th>From</th><th>To</th><th>Points</th><th>Remark</th><th></th></tr></thead>
+          <tbody>
+            {% for band in selected.bands.all %}
+              <tr>
+                <td class="name">{{ band.grade }}</td>
+                <td class="tabular">{{ band.lower|floatformat:"-2" }}</td>
+                <td class="tabular">{{ band.upper|floatformat:"-2" }}</td>
+                <td class="tabular">{{ band.points }}</td>
+                <td>{{ band.remark }}</td>
+                <td class="right"><form method="post" class="inline-form" data-confirm="Remove this grade band?">{% csrf_token %}<input type="hidden" name="action" value="delete_band"><input type="hidden" name="band" value="{{ band.pk }}"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form></td>
+              </tr>
+            {% empty %}<tr><td colspan="6"><div class="empty"><p>This scale has no bands yet.</p></div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Add grade band</h2></div>
+      <div class="card-body">
+        {% if selected %}
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="action" value="add_band"><input type="hidden" name="scale" value="{{ selected.pk }}">
+          <div class="form-grid">
+            {% for field in band_form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+          </div>
+          <button class="btn" type="submit">Add band</button>
+        </form>
+        {% else %}<p class="small muted">Select or create a grade scale first.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Grade scales</h2></div>
+      <div class="card-body">
+        <ul class="list-plain">
+          {% for scale in scales %}
+            <li>
+              <div><a href="?scale={{ scale.pk }}"><strong>{{ scale.name }}</strong></a><div class="small muted">{{ scale.bands.count }} band(s)</div></div>
+              {% if scale.is_default %}<span class="badge badge-active">Default</span>{% endif %}
+            </li>
+          {% empty %}<li class="muted small">No scales yet.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>New grade scale</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="action" value="add_scale">
+          {% for field in scale_form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+          <button class="btn" type="submit">Create scale</button>
+        </form>
+        <p class="small muted mt-2 mb-0">Create a scale, then add its bands. A new default scale applies to all future calculations.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

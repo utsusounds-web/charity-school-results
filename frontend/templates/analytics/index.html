@@ -1,0 +1,144 @@
+{% extends "base.html" %}{% load static ui %}
+{% block title %}Analytics · {{ school.name }}{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block crumbs %}Results · Analytics{% endblock %}
+{% block head %}
+<style>
+  .chart-box { position: relative; height: 300px; }
+  .chart-box.sm { height: 250px; }
+  .chart-note { font-size: .74rem; color: #64748b; margin: 4px 0 0; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Performance analytics</h1>
+    <p>Charts are built from published results only, so what you see matches the report cards. Filter by class to drill into a single arm.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/reports/{% if term %}?term={{ term.pk }}{% endif %}{% if classroom %}&classroom={{ classroom.pk }}{% endif %}">{% icon "reports" %} Report cards</a>
+  </div>
+</div>
+
+<form class="card card-pad mb-2 search-form" method="get" action="/analytics/">
+  <div class="field">
+    <label>Term</label>
+    <select class="input" name="term">
+      {% for t in terms %}
+        <option value="{{ t.pk }}" {% if term and term.pk == t.pk %}selected{% endif %}>{{ t.name }} — {{ t.session.name }}</option>
+      {% empty %}
+        <option value="">No terms yet</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label>Class</label>
+    <select class="input" name="classroom">
+      <option value="">All classes</option>
+      {% for room in classrooms %}
+        <option value="{{ room.pk }}" {% if classroom and classroom.pk == room.pk %}selected{% endif %}>{{ room.display_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-navy" type="submit">Apply</button>
+</form>
+
+{% if not term %}
+  <div class="alert alert-warn">No academic terms exist yet. Create a session and term first.</div>
+{% elif needs_publish %}
+  <div class="card"><div class="empty">
+    <h3>No published results for this term</h3>
+    <p class="muted">Analytics use published results only. Approve the term's score sheets and publish the results first.</p>
+    <a class="btn btn-navy" href="/results/?term={{ term.pk }}{% if classroom %}&classroom={{ classroom.pk }}{% endif %}">Go to result review</a>
+  </div></div>
+{% elif not has_data %}
+  <div class="card"><div class="empty"><p class="muted">Nothing to analyse yet.</p></div></div>
+{% else %}
+  <div class="grid grid-4 mb-2">
+    <div class="card kpi"><span class="kpi-label">Students published</span><span class="kpi-value">{{ kpis.students }}</span><span class="kpi-foot">{{ published_count }} report card{{ published_count|pluralize }}</span></div>
+    <div class="card kpi ok"><span class="kpi-label">School average</span><span class="kpi-value">{{ kpis.average }}%</span><span class="kpi-foot">Best {{ kpis.best }}%</span></div>
+    <div class="card kpi"><span class="kpi-label">Pass rate (≥{{ pass_mark }}%)</span><span class="kpi-value">{{ kpis.pass_rate }}%</span><span class="kpi-foot">{{ kpis.passing }} student{{ kpis.passing|pluralize }} at or above pass mark</span></div>
+    <div class="card kpi {% if kpis.incomplete %}warn-kpi{% endif %}"><span class="kpi-label">Incomplete results</span><span class="kpi-value">{{ kpis.incomplete }}</span><span class="kpi-foot">Missing compulsory scores</span></div>
+  </div>
+
+  <div class="grid grid-2 mb-2">
+    <div class="card">
+      <div class="card-head"><h2>Subject performance</h2><span class="muted small">Average vs pass rate</span></div>
+      <div class="card-pad">
+        <div class="chart-box"><canvas id="subjectChart" aria-label="Subject averages and pass rates" role="img"></canvas></div>
+        {% if kpis.strongest %}<p class="chart-note">Strongest: {{ kpis.strongest.subject__name }} ({{ kpis.strongest.average }}%){% if kpis.weakest %} · Needs attention: {{ kpis.weakest.subject__name }} ({{ kpis.weakest.average }}%){% endif %}</p>{% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Grade distribution</h2><span class="muted small">Complete subject results</span></div>
+      <div class="card-pad">
+        <div class="chart-box"><canvas id="gradeChart" aria-label="Grade distribution" role="img"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Class averages</h2><span class="muted small">Complete subject results</span></div>
+      <div class="card-pad">
+        <div class="chart-box"><canvas id="classChart" aria-label="Class averages" role="img"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Term trend</h2><span class="muted small">Published averages by term</span></div>
+      <div class="card-pad">
+        <div class="chart-box"><canvas id="trendChart" aria-label="Average by term" role="img"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><h2>Top students</h2><span class="muted small">By published average</span></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>#</th><th>Student</th><th>Class</th><th>Average</th></tr></thead>
+          <tbody>
+            {% for summary in top_students %}
+              <tr>
+                <td class="muted">{{ forloop.counter }}</td>
+                <td class="name">{{ summary.student.formal_name }}</td>
+                <td class="small">{{ summary.classroom.display_name }}</td>
+                <td class="nowrap"><strong>{{ summary.average|floatformat:2 }}</strong></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="muted">No averages recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Subject detail</h2><span class="muted small">Complete results only</span></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Subject</th><th>Avg</th><th>Highest</th><th>Lowest</th><th>Pass</th></tr></thead>
+          <tbody>
+            {% for row in subject_rows %}
+              <tr>
+                <td class="name">{{ row.subject__name }}</td>
+                <td>{{ row.average }}%</td>
+                <td>{{ row.highest }}%</td>
+                <td>{{ row.lowest }}%</td>
+                <td>{{ row.pass_rate }}%</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="muted">No complete subject results.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+{{ charts|json_script:"analytics-data" }}
+{% endblock %}
+{% block scripts %}
+{% if has_data %}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/analytics.js' %}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Sessions &amp; terms · {{ school.name }}{% endblock %}
+{% block page_title %}Sessions &amp; terms{% endblock %}
+{% block crumbs %}Academics · Calendar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Academic sessions &amp; terms</h1><p>Scores are stored per session and term, so historical results never mix. Only one session and term can be active at a time.</p></div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); align-items:start">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>All sessions</h2></div>
+      <div class="card-body">
+        {% for session in sessions %}
+          <div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px">
+            <div class="flex between">
+              <div>
+                <strong>{{ session.name }}</strong>
+                {% if session.is_active %}<span class="badge badge-active">Active</span>{% endif %}
+                <div class="small muted">{{ session.start_date|date:"d M Y" }} — {{ session.end_date|date:"d M Y" }} · {{ session.sheet_count }} sheet(s)</div>
+              </div>
+              <div class="btn-row">
+                {% if not session.is_active %}
+                <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="activate_session"><input type="hidden" name="session_id" value="{{ session.pk }}"><button class="btn btn-outline btn-sm" type="submit">Activate</button></form>
+                {% endif %}
+                <a class="btn btn-ghost btn-sm" href="?edit_session={{ session.pk }}">Edit</a>
+                <form method="post" class="inline-form" data-confirm="Delete this session? This cannot be undone.">{% csrf_token %}<input type="hidden" name="action" value="delete_session"><input type="hidden" name="session_id" value="{{ session.pk }}"><button class="btn btn-ghost btn-sm" type="submit">Delete</button></form>
+              </div>
+            </div>
+            <div style="margin-top:10px">
+              {% for term in session.terms.all %}
+                <div class="flex between" style="padding:8px 0;border-top:1px solid #eef2f7">
+                  <div>{{ term.name }} {% if term.is_active %}<span class="badge badge-active">Active</span>{% endif %}
+                    <div class="small muted">{{ term.start_date|date:"d M Y" }} — {{ term.end_date|date:"d M Y" }}{% if term.next_term_begins %} · resumes {{ term.next_term_begins|date:"d M Y" }}{% endif %}</div>
+                  </div>
+                  <div class="btn-row">
+                    {% if not term.is_active %}<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="activate_term"><input type="hidden" name="term_id" value="{{ term.pk }}"><button class="btn btn-outline btn-sm" type="submit">Activate</button></form>{% endif %}
+                    <a class="btn btn-ghost btn-sm" href="?edit_term={{ term.pk }}">Edit</a>
+                  </div>
+                </div>
+              {% empty %}<p class="small muted mb-0">No terms yet.</p>{% endfor %}
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty"><h3>No sessions yet</h3><p>Create the current academic session to get started.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>{% if edit_session %}Edit session{% else %}Add session{% endif %}</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="{% if edit_session %}save_session{% else %}add_session{% endif %}">
+          {% if edit_session %}<input type="hidden" name="session_id" value="{{ edit_session.pk }}">{% endif %}
+          {% for field in session_form %}
+            <div class="field"><label>{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{{ field.errors }}</div>
+          {% endfor %}
+          <div class="btn-row"><button class="btn" type="submit">Save session</button>{% if edit_session %}<a class="btn btn-outline" href="/academics/sessions/">Cancel</a>{% endif %}</div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>{% if edit_term %}Edit term{% else %}Add term{% endif %}</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="{% if edit_term %}save_term{% else %}add_term{% endif %}">
+          {% if edit_term %}<input type="hidden" name="term_id" value="{{ edit_term.pk }}">{% endif %}
+          {% for field in term_form %}
+            <div class="field"><label>{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{{ field.errors }}</div>
+          {% endfor %}
+          <div class="btn-row"><button class="btn" type="submit">Save term</button>{% if edit_term %}<a class="btn btn-outline" href="/academics/sessions/">Cancel</a>{% endif %}</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("", views.home, name="teacher_home"),
+    path("join/", views.register_teacher, name="teacher_join"),
+    path("setup/", views.teacher_setup, name="teacher_setup"),
+    path("classes/", views.classes_view, name="teacher_classes"),
+    path("class/", views.form_class_list, name="teacher_form_classes"),
+    path("class/<int:pk>/", views.form_class_folder, name="teacher_class_folder"),
+    path("class/<int:pk>/student/<int:student_pk>/", views.form_student_sheet, name="teacher_class_student"),
+    path("help/", views.help_page, name="teacher_help"),
+    path("sheet/<int:pk>/", views.sheet_entry, name="teacher_sheet"),
+    path("pending/", views.pending, name="teacher_pending"),
+    path("profile/", views.profile, name="teacher_profile"),
+    path("offline/", views.offline, name="teacher_offline"),
+    path("sw.js", views.service_worker, name="teacher_sw"),
+    path("manifest.webmanifest", views.manifest, name="teacher_manifest"),
+]

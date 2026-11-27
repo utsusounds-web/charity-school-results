@@ -1,0 +1,188 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Review · {{ sheet.assignment.subject.name }} · {{ school.name }}{% endblock %}
+{% block page_title %}Review score sheet{% endblock %}
+{% block crumbs %}Results · {{ sheet.assignment.classroom.display_name }} · {{ sheet.assignment.subject.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="/results/" style="margin-bottom:8px">{% icon "arrow-left" size=15 %} Result review</a>
+    <h1>{{ sheet.assignment.classroom.display_name }} · {{ sheet.assignment.subject.name }}</h1>
+    <p>
+      {{ sheet.assignment.teacher.full_name }} · {{ sheet.term.name }}, {{ sheet.session.name }}
+      · <span class="badge {{ sheet.status|badge_class }}">{{ sheet.get_status_display }}</span>
+    </p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/score-sheets/{{ sheet.pk }}/export/">{% icon "download" %} Export Excel</a>
+    <a class="btn btn-ghost" href="/score-sheets/?session={{ sheet.session_id }}&amp;term={{ sheet.term_id }}">All sheets</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card kpi"><span class="kpi-label">Students</span><span class="kpi-value">{{ student_count }}</span></div>
+  <div class="card kpi ok"><span class="kpi-label">Fully entered</span><span class="kpi-value">{{ complete_students }}</span></div>
+  <div class="card kpi warn-kpi"><span class="kpi-label">Missing compulsory</span><span class="kpi-value">{{ missing_total }}</span></div>
+  <div class="card kpi"><span class="kpi-label">Assessments</span><span class="kpi-value">{{ categories|length }}</span></div>
+</div>
+
+{% if missing_total %}
+  <div class="alert alert-warn mb-2">
+    <strong>{{ missing_total }} compulsory score{{ missing_total|pluralize }}</strong> still missing.
+    Missing scores are never treated as zero — affected students stay marked incomplete until the teacher
+    enters the score or the administrator explicitly approves an override.
+  </div>
+{% endif %}
+{% if sheet.return_reason %}
+  <div class="alert alert-info mb-2"><strong>Returned for correction:</strong> {{ sheet.return_reason }}</div>
+{% endif %}
+{% if sheet.reopen_reason %}
+  <div class="alert alert-info mb-2"><strong>Reopened:</strong> {{ sheet.reopen_reason }}</div>
+{% endif %}
+
+<div class="card mb-2">
+  <div class="card-head">
+    <h2>Entered scores</h2>
+    <span class="small muted">Read-only view of what the teacher saved. Editing stays with the teacher.</span>
+  </div>
+  {% if categories and rows %}
+    <div class="table-wrap">
+      <table class="score-table">
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th class="stu">Student</th>
+            {% for category in categories %}
+              <th class="right">
+                {{ category.name }}
+                <span class="small muted" style="display:block;font-weight:500">/{{ category.max_score|floatformat:"-2" }} · {{ category.effective_weight|floatformat:"-1" }}%</span>
+              </th>
+            {% endfor %}
+            <th class="right">Average</th>
+            <th class="right">Position</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td class="num">{{ forloop.counter }}</td>
+              <td class="stu">
+                <strong>{{ row.student.formal_name }}</strong>
+                <span class="sid">{{ row.student.student_id }}</span>
+              </td>
+              {% for cell in row.cells %}
+                <td class="right nowrap">
+                  {% if cell.entry.status == "SCORED" %}
+                    {{ cell.display }}
+                  {% elif cell.entry %}
+                    <span class="badge badge-returned">{{ cell.display }}</span>
+                  {% elif cell.category.is_compulsory %}
+                    <span class="badge badge-returned" title="Missing compulsory score">—</span>
+                  {% else %}
+                    <span class="muted" title="Optional, not entered">—</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+              <td class="right">
+                {% if row.summary and row.summary.average is not None %}{{ row.summary.average|floatformat:"-1" }}{% else %}<span class="muted">—</span>{% endif %}
+              </td>
+              <td class="right nowrap">
+                {% if row.summary.position %}{{ row.summary.position }}<span class="small muted">/{{ row.summary.class_size }}</span>{% else %}<span class="muted">—</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h3>No scores to review yet</h3>
+      <p>{% if not categories %}No assessment categories apply to this class and subject yet.{% else %}The teacher has not entered any scores for {{ sheet.term.name }}.{% endif %}</p>
+    </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-2 mb-2">
+  <div class="card card-pad">
+    <h2 style="margin-top:0">Decision</h2>
+    {% if sheet.status == "DRAFT" or sheet.status == "RETURNED" %}
+      <div class="alert alert-info">
+        This sheet is still with the teacher. It cannot be approved until the teacher submits it.
+      </div>
+    {% elif can_review or can_admin %}
+      <p class="small muted">Every decision is recorded permanently with your name, the time and your note.</p>
+      <form method="post" action="/results/{{ sheet.pk }}/action/">
+        {% csrf_token %}
+        <div class="field mb-2">
+          <label for="note">Note / reason</label>
+          <textarea id="note" name="note" rows="2" placeholder="Required when returning or reopening. Shown to the teacher."></textarea>
+        </div>
+        <div class="btn-row">
+          {% if sheet.status == "SUBMITTED" %}
+            <button class="btn btn-outline" type="submit" name="action" value="under_review">{% icon "search" size=15 %} Mark under review</button>
+          {% endif %}
+          {% if sheet.status == "SUBMITTED" or sheet.status == "UNDER_REVIEW" %}
+            <button class="btn btn-outline" type="submit" name="action" value="return"
+                    data-confirm="Return this sheet to the teacher for correction? The reason below is required.">Return for correction</button>
+            <button class="btn btn-navy" type="submit" name="action" value="approve"
+                    data-confirm="Approve these results? The teacher can no longer edit them afterwards.">{% icon "check" size=15 %} Approve results</button>
+            {% if missing_total and can_admin %}
+              <button class="btn btn-danger" type="submit" name="action" value="approve_force"
+                      data-confirm="Approve even though {{ missing_total }} compulsory score(s) are missing?">Approve with override</button>
+            {% endif %}
+          {% endif %}
+          {% if can_admin %}
+            {% if sheet.status == "APPROVED" or sheet.status == "PUBLISHED" %}
+              <button class="btn btn-navy" type="submit" name="action" value="lock"
+                      data-confirm="Lock these results? Only an administrator can reopen them afterwards.">{% icon "lock" size=15 %} Lock results</button>
+            {% endif %}
+            {% if sheet.status == "APPROVED" or sheet.status == "PUBLISHED" or sheet.status == "LOCKED" %}
+              <button class="btn btn-outline" type="submit" name="action" value="reopen"
+                      data-confirm="Reopen these results for correction? The reason below is required.">Reopen for correction</button>
+            {% endif %}
+          {% endif %}
+        </div>
+      </form>
+    {% else %}
+      <p class="muted">Your role cannot approve or return score sheets.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Milestones</h2></div>
+    <div class="card-pad">
+      <table class="data plain">
+        <tbody>
+          <tr><td class="muted">Submitted</td><td class="right">{% if sheet.submitted_at %}{{ sheet.submitted_at|date:"d M Y, H:i" }}{% if sheet.submitted_by %}<div class="small muted">{{ sheet.submitted_by.display_name }}</div>{% endif %}{% else %}—{% endif %}</td></tr>
+          <tr><td class="muted">Reviewed</td><td class="right">{% if sheet.reviewed_at %}{{ sheet.reviewed_at|date:"d M Y, H:i" }}{% if sheet.reviewed_by %}<div class="small muted">{{ sheet.reviewed_by.display_name }}</div>{% endif %}{% else %}—{% endif %}</td></tr>
+          <tr><td class="muted">Approved</td><td class="right">{% if sheet.approved_at %}{{ sheet.approved_at|date:"d M Y, H:i" }}{% if sheet.approved_by %}<div class="small muted">{{ sheet.approved_by.display_name }}</div>{% endif %}{% else %}—{% endif %}</td></tr>
+          <tr><td class="muted">Published</td><td class="right">{% if sheet.published_at %}{{ sheet.published_at|date:"d M Y, H:i" }}{% else %}—{% endif %}</td></tr>
+          <tr><td class="muted">Locked</td><td class="right">{% if sheet.locked_at %}{{ sheet.locked_at|date:"d M Y, H:i" }}{% else %}—{% endif %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Approval trail</h2><span class="small muted">Permanent record — entries cannot be edited or deleted.</span></div>
+  {% if history %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Action</th><th>By</th><th>When</th><th>Note</th></tr></thead>
+        <tbody>
+          {% for record in history %}
+            <tr>
+              <td><span class="badge {{ record.action|badge_class }}">{{ record.get_action_display }}</span></td>
+              <td>{{ record.actor.display_name|default:"System" }}</td>
+              <td class="small muted nowrap">{{ record.created_at|date:"d M Y, H:i" }}</td>
+              <td class="small">{{ record.note|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><p>No decisions recorded yet for this sheet.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

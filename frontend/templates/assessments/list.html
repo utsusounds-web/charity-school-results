@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Assessments · {{ school.name }}{% endblock %}
+{% block page_title %}Assessment configuration{% endblock %}
+{% block crumbs %}Results · Assessments{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Assessment categories</h1>
+    <p>Nothing is hard-coded. Add any components your school uses — CA tests, assignments, projects, practicals, examinations — and set their marks and weighting.</p>
+  </div>
+  <div class="btn-row">
+    <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="starter"><button class="btn btn-outline" type="submit">{% icon "plus" %} Load starter set</button></form>
+    <a class="btn" href="#add">{% icon "plus" %} Add category</a>
+  </div>
+</div>
+
+<div class="alert alert-info mb-2">
+  Final scores are normalised automatically. If the categories add up to 100 marks, the total is the final score. If not, the system converts the weighted total to 100 for grading. Leave <strong>weight</strong> blank to use each category's maximum score as its weight.
+</div>
+
+<div class="grid" style="grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); align-items:start">
+  <div class="card">
+    <div class="card-head"><h2>Categories</h2><span class="small muted">Total marks: {{ max_sum|floatformat:"-2" }}</span></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Category</th><th>Max</th><th>Weight</th><th>Applies to</th><th>Compulsory</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for category in categories %}
+            <tr>
+              <td class="name">{{ category.name }}<div class="small muted">Order {{ category.sort_order }}</div></td>
+              <td class="tabular">{{ category.max_score|floatformat:"-2" }}</td>
+              <td class="tabular">{{ category.weight|default:"auto" }}</td>
+              <td class="small">{% if category.school_class %}{{ category.school_class.name }}{% else %}All classes{% endif %}{% if category.subject %}<div>{{ category.subject.name }}</div>{% else %}<div class="muted">All subjects</div>{% endif %}</td>
+              <td>{% if category.is_compulsory %}<span class="badge badge-info">Yes</span>{% else %}<span class="badge badge-draft">No</span>{% endif %}</td>
+              <td>{% if category.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-inactive">Off</span>{% endif %}</td>
+              <td class="right nowrap">
+                <a class="btn btn-ghost btn-sm" href="?edit={{ category.pk }}">Edit</a>
+                <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="category_id" value="{{ category.pk }}"><button class="btn btn-ghost btn-sm" type="submit">{% if category.is_active %}Disable{% else %}Enable{% endif %}</button></form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7"><div class="empty"><h3>No assessment categories</h3><p>Add First CA, Second CA and Examination — or your own structure.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" id="add">
+    <div class="card-head"><h2>{% if request.GET.edit %}Edit category{% else %}Add category{% endif %}</h2></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="{% if request.GET.edit %}edit{% else %}add{% endif %}">
+        {% if request.GET.edit %}<input type="hidden" name="category_id" value="{{ request.GET.edit }}">{% endif %}
+        {% for field in form %}
+          <div class="field">
+            <label>{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+        <button class="btn" type="submit">{% icon "check" %} Save category</button>
+        {% if request.GET.edit %}<a class="btn btn-outline" href="/assessments/">Cancel</a>{% endif %}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

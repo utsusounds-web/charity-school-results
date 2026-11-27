@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Teacher allocations · {{ school.name }}{% endblock %}
+{% block page_title %}Teacher allocations{% endblock %}
+{% block crumbs %}Academics · Allocations{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Who teaches what</h1><p>Each class, subject and session has exactly one teacher. That teacher's phone score sheet is created automatically.</p></div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); align-items:start">
+  <div class="stack">
+    <form class="card card-pad search-form" method="get">
+      <div class="field grow"><label>Session</label><select class="input" name="session"><option value="">All sessions</option>{% for session in sessions %}<option value="{{ session.pk }}" {% if session_id == session.pk|stringformat:"s" %}selected{% endif %}>{{ session.name }}{% if session.is_active %} (active){% endif %}</option>{% endfor %}</select></div>
+      <div class="field grow"><label>Class arm</label><select class="input" name="classroom"><option value="">All classes</option>{% for room in classrooms %}<option value="{{ room.pk }}" {% if classroom_id == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.display_name }}</option>{% endfor %}</select></div>
+      <button class="btn btn-navy" type="submit">Filter</button>
+    </form>
+    <div class="card">
+      <div class="card-head"><h2>Allocations</h2><span class="small muted">{{ assignments|length }} shown</span></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Teacher</th><th>Subject</th><th>Class</th><th>Session</th><th></th></tr></thead>
+          <tbody>
+            {% for item in assignments %}
+              <tr>
+                <td class="name">{{ item.teacher.full_name }}<div class="small muted">{{ item.teacher.user.username }}</div></td>
+                <td>{{ item.subject.name }}</td>
+                <td>{{ item.classroom.display_name }}</td>
+                <td>{{ item.session.name }}</td>
+                <td class="right"><form method="post" class="inline-form" data-confirm="Remove this allocation?">{% csrf_token %}<input type="hidden" name="action" value="delete_assignment"><input type="hidden" name="assignment_id" value="{{ item.pk }}"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form></td>
+              </tr>
+            {% empty %}<tr><td colspan="5"><div class="empty"><h3>No allocations yet</h3><p>Allocate a subject so a teacher can begin entering scores.</p></div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>New allocation</h2></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="add_assignment">
+        {% for field in form %}<div class="field"><label>{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>{% endfor %}
+        <button class="btn" type="submit">{% icon "check" %} Allocate subject</button>
+      </form>
+      <div class="alert alert-info mt-2">
+        If a class or subject is missing from the list, add it under <a href="/academics/subjects/">Subjects</a> and attach it to the class first.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+Charity School Results 1.2.1 — Before you install
+
+This installer sets up an offline school server on this computer. During
+installation it will:
+- install a private PostgreSQL database on 127.0.0.1 port 5544;
+- create Windows services and scheduled tasks;
+- open TCP 443 in Windows Firewall for Private and Domain networks;
+- add a local Charity School Results certificate authority to this computer's
+  trusted root store so the administrator's browser can open the school site.
+
+The installer does not create an administrator account with a default password.
+The first-run wizard will ask you to create one.
+
+Upgrading from 1.2.0, 1.1.0 or 1.0.0:
+- run this Setup over the existing installation; it keeps the database,
+  uploaded photos, certificates, backups and configuration;
+- an existing 1.0 installation is upgraded where it is (by default
+  C:\Program Files\SchoolResult) and the old SchoolResult.exe is removed; new
+  installations use C:\Program Files\Charity School Results;
+- C:\ProgramData\SchoolResult, the PostgreSQL service SchoolResultPostgreSQL,
+  the scheduled tasks and the firewall rule keep their original names so the
+  existing school data and phone setup continue to work;
+- 1.2.1 changes no database tables and no settings; it only updates the
+  teacher screens and the offline behaviour, so it installs over 1.2.0
+  safely;
+- 1.2.0 added the form teacher role and the two school codes; the migrations
+  create new tables and columns only and leave existing students, scores and
+  reports unchanged.
+
+After installation:
+- the control panel opens and the server starts;
+- open the address shown in the control panel on a phone connected to the same
+  school Wi-Fi;
+- if teachers should create their own accounts, open Settings → Teacher sign-up
+  and create the one-time school code, then read it out privately;
+- on Classes → Form teachers and class codes, set each form teacher or create a
+  class code for her to claim the class folder;
+- the teacher portal needs 443 to be open and the Windows network profile to be
+  Private or Domain, not Public.
+
+Keep C:\ProgramData\SchoolResult safe. It contains the database, photos,
+reports and backups. The uninstaller keeps this folder unless you explicitly
+choose to delete it.
+
+This build is not signed with a commercial code-signing certificate. Windows
+SmartScreen may warn. Verify the Setup file came from Storytellers Nigeria before
+running it.

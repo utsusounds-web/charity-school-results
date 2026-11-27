@@ -1,0 +1,93 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}How to use · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>How to use {{ app_short }}</h1>
+    <div class="sub">Everything a teacher needs, in order</div>
+  </header>
+{% endblock %}
+{% block content %}
+  <div class="mobile-card">
+    <div class="head"><strong>Your first five steps</strong></div>
+    <div class="notepad">
+      <ol class="help-steps">
+        <li><strong>Sign in — or create your account.</strong> If sign-up is on, tap <em>New teacher? Create your account</em> and type the school sign-up code. Otherwise use the username and temporary password the school gave you, then change it under <a href="/m/profile/">Account</a>.</li>
+        <li><strong>Choose everything you teach.</strong> Open <a href="/m/setup/">Choose my subjects</a>, tick every class and subject you teach, and press <em>Save and open my sheets</em>. One record sheet is created for each tick at once.</li>
+        <li><strong>Enter each student's score.</strong> Tap a box and type — it saves by itself about a second later, and works offline. The green tick appears only after the server confirms the score.</li>
+        <li><strong>Check the totals.</strong> The sheet shows how many scores are entered. Blank is not zero — a blank stays missing until you fill it.</li>
+        <li><strong>Submit</strong> when everything is in. The examination officer reviews it and can return it to you with a reason.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>If you are a form teacher</strong></div>
+    <div class="notepad">
+      <p>On the subject screen tick <em>Yes, I am the form teacher</em>, choose your class and type the class code from the administrator. You then get a class folder instead of only individual sheets.</p>
+      <p class="small muted">Every subject teacher's scores arrive in the folder by themselves. Open a student to see the result sheet, then write the days present, the form teacher's remark and the principal's remark. You never edit another teacher's scores.</p>
+      <a class="btn btn-outline btn-sm" href="/m/class/">{% icon "layers" size=15 %} My class folders</a>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>Your work saves itself</strong></div>
+    <div class="notepad">
+      <p>Scores, attendance and remarks save about a second after you stop typing — there is no Save button to remember. Each change is written to this phone first, then sent to the school server, and only marked <em>Saved</em> after the server confirms it.</p>
+      <p class="small muted">If the Wi-Fi drops or the server stops, keep working. Your entries stay on the phone, the top bar turns yellow, and they sync automatically as soon as the server is reachable. You can close the app and come back later. Open <a href="/m/pending/">Pending</a> to see anything still waiting.</p>
+      <p class="small muted">The phone also keeps a copy of pages you opened, so you can reopen your sheet while the server is down. Do not clear browser data; on a shared phone use <em>Clear offline page copies</em> under Pending when you finish.</p>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>Common questions</strong></div>
+    <div class="notepad">
+      <details open>
+        <summary>What if the subject I teach is not listed?</summary>
+        <p>Ask the administrator to add it to the class under <em>Subjects</em>. It then appears in your list.</p>
+      </details>
+      <details>
+        <summary>A class says "taken by" another teacher</summary>
+        <p>Each class and subject has exactly one teacher per session. If the allocation is wrong, ask the administrator to change it.</p>
+      </details>
+      <details>
+        <summary>What happens when my phone loses the network?</summary>
+        <p>Keep working. Your entries are saved on the phone, the banner at the top turns yellow, and everything is sent automatically once the school network returns — even if the server was off for hours. Do not clear the browser data on a shared phone.</p>
+      </details>
+      <details>
+        <summary>The server is down. Is my work lost?</summary>
+        <p>No. Anything you typed stays on this phone and retries by itself. After the administrator starts the server again, open the app and leave it open for a moment; the yellow banner turns green when everything is confirmed. Check <a href="/m/pending/">Pending</a> if something needs attention.</p>
+      </details>
+      <details>
+        <summary>Can I write scores on paper first?</summary>
+        <p>Yes. Open any sheet and tap <strong>Print record sheet</strong>. The PDF lists every student and each assessment column, and you can type the paper results into the phone later.</p>
+      </details>
+      <details>
+        <summary>The phone warns that the connection is not private</summary>
+        <p>That is the school's own security certificate. Ask the administrator for the one-time setup; a QR code cannot install trust by itself.</p>
+      </details>
+      <details>
+        <summary>I made a mistake after submitting</summary>
+        <p>Ask the examination officer to return the sheet. You can then correct it; every change is recorded.</p>
+      </details>
+      <details>
+        <summary>Can I take one class and subject only?</summary>
+        <p>Yes. Open <a href="/m/classes/">My classes</a>, choose the class and subject, and the record sheet opens. <em>Choose my subjects</em> is faster when you teach several.</p>
+      </details>
+      <details>
+        <summary>Where is the principal's remark written?</summary>
+        <p>On the student's result sheet inside the class folder, together with the form teacher's remark and attendance. Only the form teacher or an administrator can save them.</p>
+      </details>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="notepad">
+      <a class="btn" href="/m/setup/" style="width:100%">{% icon "book" size=16 %} Choose my subjects</a>
+      <a class="btn btn-outline" href="/m/classes/" style="width:100%;margin-top:8px">{% icon "book" size=16 %} Take one class and subject</a>
+    </div>
+  </div>
+{% endblock %}

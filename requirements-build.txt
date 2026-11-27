@@ -1,0 +1,3 @@
+# Build-time dependencies only (not shipped at runtime)
+-r requirements.txt
+PyInstaller==6.22.3

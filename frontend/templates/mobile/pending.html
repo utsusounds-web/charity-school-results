@@ -1,0 +1,53 @@
+{% extends "mobile/base.html" %}{% load static ui %}
+{% block title %}Pending changes · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>Pending changes</h1>
+    <div class="sub">Scores kept safely on this device until the server confirms them</div>
+  </header>
+{% endblock %}
+{% block content %}
+  <div class="mobile-card">
+    <div class="head">
+      <div>
+        <strong><span data-queue-count>0</span> batch(es) waiting</strong>
+        <div class="small muted">Nothing is deleted until the server confirms it saved.</div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline btn-sm" id="sync-now">Sync now</button>
+      </div>
+    </div>
+    <div id="queue-list">
+      <div class="empty"><p>Checking this device…</p></div>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>How offline protection works</strong></div>
+    <div class="notepad small">
+      <p>While you enter scores, each change is sent to the school server and only marked
+      <strong>Saved</strong> after the server confirms it. If the connection drops, the change
+      is written to this device's database and retried automatically. Repeating a request is
+      safe — the server recognises duplicates and never creates a second score.</p>
+      <p class="muted">Clearing drafts removes the local copy only; anything already confirmed on the
+      server is untouched. Do not clear drafts when the list above shows unsynced work.</p>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>Device storage</strong></div>
+    <div class="notepad">
+      <button type="button" class="btn btn-danger btn-sm" id="clear-queue">Clear local drafts</button>
+      <p class="small muted" style="margin-top:10px">Only use this after checking with the school administrator if syncing keeps failing.</p>
+      <button type="button" class="btn btn-outline btn-sm" id="clear-pages" style="margin-top:14px">Clear offline page copies</button>
+      <p class="small muted" style="margin-top:10px">This phone keeps a copy of pages you have opened so you can keep working when the school server is not reachable. It never leaves this phone. On a shared phone, clear the copies when you finish. Your unsynced drafts are not removed.</p>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'mobile/pending.js' %}"></script>
+{% endblock %}

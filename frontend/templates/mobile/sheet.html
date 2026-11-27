@@ -1,0 +1,138 @@
+{% extends "mobile/base.html" %}{% load static ui %}
+{% block title %}{{ sheet.assignment.subject.name }} · {{ sheet.assignment.classroom.display_name }}{% endblock %}
+{% block shell_class %}sheet-shell{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
+      <span class="badge {{ sheet.status|badge_class }} on-navy">{{ sheet.get_status_display }}</span>
+    </div>
+    <h1>{{ sheet.assignment.classroom.display_name }} · {{ sheet.assignment.subject.name }}</h1>
+    <div class="sub">{{ sheet.assignment.teacher.full_name }} · {{ sheet.term.name }} · {{ sheet.session.name }}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  {% if not editable %}
+    {% if sheet.status == "DRAFT" or sheet.status == "RETURNED" %}
+      <div class="alert alert-info mb-2">
+        Read-only preview{% if is_staff %} — only the assigned teacher can enter these scores{% endif %}.
+        {% if sheet.return_reason %}<br><strong>Returned:</strong> {{ sheet.return_reason }}{% endif %}
+      </div>
+    {% elif sheet.status == "SUBMITTED" or sheet.status == "UNDER_REVIEW" %}
+      <div class="alert alert-info mb-2">Submitted{% if sheet.submitted_at %} {{ sheet.submitted_at|date:"d M, H:i" }}{% endif %} — waiting for review. You can still view every score.</div>
+    {% elif sheet.status == "APPROVED" or sheet.status == "PUBLISHED" or sheet.status == "LOCKED" %}
+      <div class="alert alert-ok mb-2">These results are {{ sheet.get_status_display|lower }}. Only an administrator can reopen them for correction.</div>
+    {% endif %}
+  {% elif sheet.return_reason %}
+    <div class="alert alert-warn mb-2"><strong>Returned for correction:</strong> {{ sheet.return_reason }}</div>
+  {% endif %}
+
+  <div class="btn-row" style="margin-bottom:12px">
+    <a class="btn btn-outline btn-sm" href="/score-sheets/{{ sheet.pk }}/record-sheet.pdf">{% icon "printer" size=15 %} Print record sheet</a>
+    <a class="btn btn-ghost btn-sm" href="/m/classes/">{% icon "book" size=15 %} My classes</a>
+  </div>
+
+  <div class="mobile-card">
+    <div class="sheet-toolbar">
+      <div class="small muted">
+        <strong>{{ rows|length }}</strong> student{{ rows|length|pluralize }} · <strong>{{ categories|length }}</strong> assessment{{ categories|length|pluralize }}
+      </div>
+      {% if editable %}
+        <div class="toolbar-chips">
+          <button type="button" class="chip active" id="mode-marks">Marks</button>
+          <button type="button" class="chip" id="mode-status">Excused / N/A</button>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if categories and rows %}
+      <div class="table-wrap">
+        <table class="score-table" id="score-table"
+               data-sheet-id="{{ sheet.pk }}"
+               data-save-url="{{ save_url }}"
+               data-submit-url="{{ submit_url }}"
+               data-state-url="{{ state_url }}"
+               data-editable="{% if editable %}1{% else %}0{% endif %}">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th class="stu">Student</th>
+              {% for category in categories %}
+                <th title="Maximum {{ category.max_score|floatformat:'-2' }}">
+                  {{ category.name }}
+                  <span class="th-max">/{{ category.max_score|floatformat:"-2" }}</span>
+                </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td class="num">{{ forloop.counter }}</td>
+                <td class="stu">
+                  <strong>{{ row.student.formal_name }}</strong>
+                  <span class="sid">{{ row.student.student_id }}</span>
+                </td>
+                {% for cell in row.cells %}
+                  <td class="cell"
+                      data-student="{{ row.student.pk }}"
+                      data-category="{{ cell.category.pk }}"
+                      data-student-name="{{ row.student.formal_name }}"
+                      data-category-name="{{ cell.category.name }}"
+                      data-max="{{ cell.category.max_score }}"
+                      data-version="{% if cell.entry %}{{ cell.entry.version }}{% endif %}"
+                      data-status="{{ cell.entry.status|default:'MISSING' }}">
+                    <input class="score-input"
+                           type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"
+                           value="{% if cell.entry.status == 'SCORED' %}{{ cell.entry.raw_score|floatformat:'-2' }}{% endif %}"
+                           placeholder="–"
+                           aria-label="{{ row.student.formal_name }} — {{ cell.category.name }}"
+                           {% if not editable %}disabled{% endif %}>
+                    <select class="cell-status" aria-label="Status for {{ row.student.formal_name }} {{ cell.category.name }}" {% if not editable %}disabled{% endif %}>
+                      <option value="SCORED" {% if not cell.entry or cell.entry.status == "SCORED" %}selected{% endif %}>Score</option>
+                      <option value="MISSING" {% if cell.entry.status == "MISSING" %}selected{% endif %}>Missing</option>
+                      <option value="EXCUSED" {% if cell.entry.status == "EXCUSED" %}selected{% endif %}>Excused</option>
+                      <option value="NOT_APPLICABLE" {% if cell.entry.status == "NOT_APPLICABLE" %}selected{% endif %}>Not applicable</option>
+                    </select>
+                    <span class="cell-note">{% if cell.entry and cell.entry.status != "SCORED" %}{{ cell.entry.get_status_display }}{% endif %}</span>
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">
+        <h3>No students or assessments</h3>
+        <p>{% if not categories %}No assessment categories apply to this class and subject yet.{% else %}No students are enrolled in this class for {{ sheet.session.name }}.{% endif %}</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if editable %}
+    <div class="card card-pad small muted" style="margin:0 0 20px">
+      Type scores between 0 and the maximum. Your changes save automatically. Use the
+      <strong>Excused / N/A</strong> toggle for students who should not be scored, and
+      press Enter to move down a column.
+    </div>
+
+    <div class="save-bar" id="save-bar">
+      <div class="save-state">
+        <span class="save-dot" id="save-dot"></span>
+        <span id="save-label">No changes yet</span>
+        <span class="pending-badge" data-queue-count hidden>0</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline btn-sm" id="save-now">Save now</button>
+        <button type="button" class="btn btn-navy btn-sm" id="submit-sheet">Submit</button>
+      </div>
+    </div>
+  {% endif %}
+
+  {{ sheet_data|json_script:"sheet-data" }}
+{% endblock %}
+{% block bottom_nav %}{% endblock %}
+{% block scripts %}
+  <script src="{% static 'mobile/sheet.js' %}"></script>
+{% endblock %}

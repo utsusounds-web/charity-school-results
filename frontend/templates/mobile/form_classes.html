@@ -1,0 +1,42 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}Class folders · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>My class folders</h1>
+    <div class="sub">{% if term %}{{ term.name }} · {{ term.session.name }}{% else %}No active term{% endif %}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  {% if not entries %}
+    <div class="mobile-card">
+      <div class="empty">
+        <h3>No class folder yet</h3>
+        <p>{% if staff_view %}No form teacher has been assigned for the active session. Set one under Classes.{% else %}If you are a form teacher, ask the administrator for your class code, then enter it on the <a href="/m/setup/">classes and subjects page</a>.{% endif %}</p>
+      </div>
+    </div>
+  {% endif %}
+
+  {% for entry in entries %}
+    <a class="assignment-card" href="/m/class/{{ entry.assignment.classroom.pk }}/">
+      <div class="assignment-card-top">
+        <div>
+          <div class="subject">{{ entry.assignment.classroom.display_name }}</div>
+          <div class="meta left">Form teacher: {{ entry.assignment.teacher.full_name }}</div>
+        </div>
+        <span class="badge badge-info">{{ entry.sheets }} sheet{{ entry.sheets|pluralize }}</span>
+      </div>
+      <div class="meta">
+        <span>{{ entry.students }} student{{ entry.students|pluralize }}</span>
+        <span>Open the folder →</span>
+      </div>
+    </a>
+  {% endfor %}
+
+  {% if staff_view and entries %}
+    <p class="small muted" style="text-align:center">You see every class because you review results.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,919 @@
+"""Teacher portal served on phones over the school LAN.
+
+The pages are server-rendered, work without JavaScript for reading, and are
+progressively enhanced with autosave + an IndexedDB write-ahead queue.
+"""
+import json
+from functools import wraps
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.hashers import check_password
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Q
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+
+from academics.models import (
+    AcademicSession,
+    ClassSubject,
+    Classroom,
+    Enrollment,
+    FormTeacherAssignment,
+    Subject,
+    TeacherAssignment,
+    Term,
+)
+from api import serializers
+from audit.services import log
+from results.models import ResultSummary, SubjectResult
+from results.services import clean_remark, compute_summary, parse_attendance
+from school.models import SchoolSettings
+from school.services import server_base_url
+from scoring.models import ScoreSheet
+from scoring.services import get_or_create_sheet
+from teachers.services import create_teacher, suggest_username
+
+
+def _active_term():
+    session = AcademicSession.objects.filter(is_active=True).first()
+    if session:
+        term = session.terms.filter(is_active=True).first()
+        if term:
+            return session, term
+    term = Term.objects.select_related("session").filter(is_active=True).first()
+    return (term.session, term) if term else (session, None)
+
+
+def _scope_sheets(request, term):
+    sheets = ScoreSheet.objects.filter(term=term).select_related(
+        "assignment__classroom__school_class",
+        "assignment__subject",
+        "assignment__teacher__user",
+        "session",
+        "term",
+    )
+    if request.user.is_school_admin or request.user.can_review_results:
+        return sheets
+    return sheets.filter(assignment__teacher__user=request.user)
+
+
+@login_required(login_url="/login/")
+def home(request):
+    session, term = _active_term()
+    summaries = []
+    if term is not None:
+        summaries = [serializers.sheet_summary(sheet) for sheet in _scope_sheets(request, term)]
+    hour = timezone.localtime().hour
+    greeting = "Good morning" if hour < 12 else ("Good afternoon" if hour < 17 else "Good evening")
+    teacher = getattr(request.user, "teacher_profile", None)
+    form_classes = []
+    if teacher is not None and session is not None:
+        for assignment in FormTeacherAssignment.objects.filter(
+            session=session, teacher=teacher
+        ).select_related("classroom__school_class"):
+            room = assignment.classroom
+            class_summaries = list(
+                ResultSummary.objects.filter(term=term, classroom=room)
+            ) if term is not None else []
+            form_classes.append(
+                {
+                    "classroom": room,
+                    "students": Enrollment.objects.filter(session=session, classroom=room).count(),
+                    "ready": sum(
+                        1 for item in class_summaries
+                        if item.subjects_offered and item.subjects_complete >= item.subjects_offered
+                    ),
+                }
+            )
+    return render(
+        request,
+        "mobile/home.html",
+        {
+            "active": "home",
+            "session": session,
+            "term": term,
+            "greeting": greeting,
+            "teacher": teacher,
+            "sheets": summaries,
+            "staff_view": request.user.can_review_results,
+            "form_classes": form_classes,
+        },
+    )
+
+
+@login_required(login_url="/login/")
+def sheet_entry(request, pk):
+    sheets = ScoreSheet.objects.select_related(
+        "assignment__classroom__school_class",
+        "assignment__subject",
+        "assignment__teacher__user",
+        "session",
+        "term",
+    )
+    is_staff = request.user.is_school_admin or request.user.can_review_results
+    if not is_staff:
+        sheets = sheets.filter(assignment__teacher__user=request.user)
+    sheet = get_object_or_404(sheets, pk=pk)
+
+    categories = serializers.sheet_categories(sheet)
+    students = serializers.sheet_students(sheet)
+    entries = {(entry.student_id, entry.category_id): entry for entry in sheet.entries.all()}
+    rows = []
+    for student in students:
+        rows.append(
+            {
+                "student": student,
+                "cells": [
+                    {"category": category, "entry": entries.get((student.pk, category.pk))}
+                    for category in categories
+                ],
+            }
+        )
+    editable = (
+        sheet.teacher_can_edit
+        and not is_staff
+        and sheet.assignment.teacher.user_id == request.user.pk
+    )
+    return render(
+        request,
+        "mobile/sheet.html",
+        {
+            "active": "scores",
+            "sheet": sheet,
+            "categories": categories,
+            "rows": rows,
+            "editable": editable,
+            "sheet_data": serializers.sheet_detail(sheet),
+            "save_url": reverse("api_sheet_save", args=[sheet.pk]),
+            "submit_url": reverse("api_sheet_submit", args=[sheet.pk]),
+            "state_url": reverse("api_sheet_state", args=[sheet.pk]),
+            "is_staff": is_staff,
+        },
+    )
+
+
+@login_required(login_url="/login/")
+def classes_view(request):
+    """A teacher claims a class and subject and receives a score sheet at once."""
+    teacher = getattr(request.user, "teacher_profile", None)
+    session, term = _active_term()
+    my_assignments = []
+    sheet_by_assignment = {}
+    if teacher is not None and session is not None:
+        my_assignments = list(
+            teacher.assignments.filter(session=session).select_related(
+                "classroom__school_class", "subject"
+            )
+        )
+        sheet_by_assignment = {
+            sheet.assignment_id: sheet
+            for sheet in ScoreSheet.objects.filter(
+                assignment__teacher=teacher, term=term
+            ) if term is not None
+        }
+    offers = []
+    if session is not None:
+        taken = {
+            (item.classroom_id, item.subject_id): item
+            for item in TeacherAssignment.objects.filter(session=session).select_related(
+                "teacher__user"
+            )
+        }
+        offers = list(
+            ClassSubject.objects.select_related("classroom__school_class", "subject")
+            .filter(classroom__is_active=True, subject__is_active=True)
+            .order_by("classroom__school_class__sort_order", "classroom__arm", "subject__name")
+        )
+        for offer in offers:
+            offer.taken = taken.get((offer.classroom_id, offer.subject_id))
+
+    if request.method == "POST":
+        if teacher is None:
+            messages.error(request, "Your account is not linked to a teacher record. Ask the administrator.")
+            return redirect("/m/classes/")
+        if session is None or term is None:
+            messages.error(request, "No term is active yet. Ask the administrator to activate a term.")
+            return redirect("/m/classes/")
+        classroom = Classroom.objects.filter(pk=request.POST.get("classroom"), is_active=True).first()
+        subject = Subject.objects.filter(pk=request.POST.get("subject"), is_active=True).first()
+        if not classroom or not subject:
+            messages.error(request, "Choose a class and a subject.")
+            return redirect("/m/classes/")
+        if not ClassSubject.objects.filter(classroom=classroom, subject=subject).exists():
+            messages.error(
+                request,
+                f"{subject.name} is not yet offered by {classroom.display_name}. "
+                "Ask the administrator to add it to that class.",
+            )
+            return redirect("/m/classes/")
+        existing = (
+            TeacherAssignment.objects.select_related("teacher__user")
+            .filter(classroom=classroom, subject=subject, session=session)
+            .first()
+        )
+        if existing is not None and existing.teacher_id != teacher.pk:
+            messages.error(
+                request,
+                f"{existing.teacher.full_name} already teaches {subject.name} in "
+                f"{classroom.display_name}. Ask the administrator to change the allocation.",
+            )
+            return redirect("/m/classes/")
+        if existing is None:
+            try:
+                existing = TeacherAssignment.objects.create(
+                    teacher=teacher, classroom=classroom, subject=subject, session=session
+                )
+                log(
+                    request.user,
+                    "assignment.self_registered",
+                    obj=existing,
+                    detail={"classroom": classroom.display_name, "subject": subject.name},
+                    request=request,
+                )
+            except IntegrityError:
+                existing = TeacherAssignment.objects.get(
+                    classroom=classroom, subject=subject, session=session
+                )
+                if existing.teacher_id != teacher.pk:
+                    messages.error(request, "Another teacher was just given that class and subject.")
+                    return redirect("/m/classes/")
+        sheet, created = get_or_create_sheet(existing, term)
+        if created:
+            log(
+                request.user, "sheet.created_by_teacher", obj=sheet,
+                detail={"classroom": classroom.display_name, "subject": subject.name, "term": str(term)},
+                request=request,
+            )
+        messages.success(
+            request,
+            f"Your record sheet for {subject.name} in {classroom.display_name} is ready. Enter scores below.",
+        )
+        return redirect(f"/m/sheet/{sheet.pk}/")
+
+    return render(
+        request,
+        "mobile/classes.html",
+        {
+            "active": "classes",
+            "teacher": teacher,
+            "session": session,
+            "term": term,
+            "assignments": my_assignments,
+            "sheet_by_assignment": sheet_by_assignment,
+            "offers": offers,
+            "classrooms": sorted(
+                {(offer.classroom_id, offer.classroom.display_name) for offer in offers},
+                key=lambda item: item[1],
+            ),
+        },
+    )
+
+
+def _current_teacher(user):
+    return getattr(user, "teacher_profile", None)
+
+
+def _form_teacher_classes(user, session):
+    if session is None:
+        return []
+    if user.is_school_admin or user.can_review_results:
+        return list(
+            FormTeacherAssignment.objects.filter(session=session).select_related(
+                "classroom__school_class", "teacher__user"
+            )
+        )
+    teacher = _current_teacher(user)
+    if teacher is None:
+        return []
+    return list(
+        FormTeacherAssignment.objects.filter(session=session, teacher=teacher).select_related(
+            "classroom__school_class", "teacher__user"
+        )
+    )
+
+
+def _class_access(user, classroom, session):
+    """(may open the class folder, may write remarks on its students)."""
+    if user.is_school_admin:
+        return True, True
+    if user.can_review_results:
+        return True, False
+    teacher = _current_teacher(user)
+    if teacher is None or session is None:
+        return False, False
+    is_form = FormTeacherAssignment.objects.filter(
+        classroom=classroom, session=session, teacher=teacher
+    ).exists()
+    return is_form, is_form
+
+
+REMARK_FIELDS = ("present", "total", "class_remark", "principal_remark")
+
+
+def _as_text(value):
+    return "" if value is None else str(value)
+
+
+def _remark_values(data):
+    return {key: _as_text(data.get(key, "")) for key in REMARK_FIELDS}
+
+
+def _validate_remarks(values):
+    present, total, attendance_error = parse_attendance(values["present"], values["total"])
+    class_remark, class_error = clean_remark(values["class_remark"])
+    principal_remark, principal_error = clean_remark(values["principal_remark"])
+    errors = [error for error in (attendance_error, class_error, principal_error) if error]
+    return present, total, class_remark, principal_remark, errors
+
+
+def _store_remarks(request, summary, classroom, student, present, total, class_remark, principal_remark):
+    before = {
+        "present": summary.attendance_present,
+        "total": summary.attendance_total,
+        "class_remark": summary.class_teacher_remark,
+        "principal_remark": summary.principal_remark,
+    }
+    summary.attendance_present = present
+    summary.attendance_total = total
+    summary.class_teacher_remark = class_remark
+    summary.principal_remark = principal_remark
+    summary.save(
+        update_fields=[
+            "attendance_present",
+            "attendance_total",
+            "class_teacher_remark",
+            "principal_remark",
+        ]
+    )
+    log(
+        request.user,
+        "result.remarks_updated",
+        obj=summary,
+        detail={
+            "class": classroom.display_name,
+            "student": student.full_name,
+            "before": before,
+            "after": {
+                "present": present,
+                "total": total,
+                "class_remark": class_remark,
+                "principal_remark": principal_remark,
+            },
+        },
+        request=request,
+    )
+
+
+def register_teacher(request):
+    """Create a teacher account with the school's sign-up code."""
+    if request.user.is_authenticated:
+        return redirect("/m/" if _current_teacher(request.user) else "/")
+    school = SchoolSettings.get()
+    enabled = bool(school.teacher_signup_code_hash)
+    errors = {}
+    data = {"first_name": "", "last_name": "", "phone": ""}
+    if request.method == "POST":
+        data = {
+            "first_name": (request.POST.get("first_name") or "").strip(),
+            "last_name": (request.POST.get("last_name") or "").strip(),
+            "phone": (request.POST.get("phone") or "").strip(),
+        }
+        password1 = request.POST.get("password1") or ""
+        password2 = request.POST.get("password2") or ""
+        code = request.POST.get("code") or ""
+        if not enabled:
+            messages.error(
+                request,
+                "Teacher sign-up is switched off. Ask the school administrator for an account.",
+            )
+            return redirect("/login/")
+        if not data["first_name"]:
+            errors["first_name"] = "Enter your first name."
+        if not data["last_name"]:
+            errors["last_name"] = "Enter your surname."
+        if not code:
+            errors["code"] = "Enter the school sign-up code."
+        elif not check_password(code, school.teacher_signup_code_hash):
+            errors["code"] = "That sign-up code is not correct. Ask the school administrator."
+        if password1 != password2:
+            errors["password2"] = "The two passwords do not match."
+        elif not password1:
+            errors["password1"] = "Choose a password."
+        else:
+            try:
+                validate_password(password1)
+            except ValidationError as exc:
+                errors["password1"] = " ".join(exc.messages)
+        if not errors:
+            username = suggest_username(data["first_name"], data["last_name"])
+            teacher = create_teacher(
+                first_name=data["first_name"],
+                last_name=data["last_name"],
+                username=username,
+                password=password1,
+                phone=data["phone"],
+            )
+            login(request, teacher.user)
+            log(
+                teacher.user, "teacher.self_registered", obj=teacher,
+                detail={"phone": data["phone"]}, request=request,
+            )
+            messages.success(
+                request,
+                f"Welcome, {data['first_name']}. Choose every class and subject you teach — "
+                "a record sheet is created for each.",
+            )
+            return redirect("/m/setup/")
+    return render(
+        request,
+        "mobile/register.html",
+        {"enabled": enabled, "errors": errors, "data": data},
+    )
+
+
+@login_required(login_url="/login/")
+def teacher_setup(request):
+    """Tick every class and subject taught; every tick becomes a score sheet."""
+    teacher = _current_teacher(request.user)
+    if teacher is None:
+        messages.error(request, "Your account has no teacher record. Ask the school administrator.")
+        return redirect("/m/")
+    session, term = _active_term()
+    rooms = list(
+        Classroom.objects.filter(is_active=True)
+        .select_related("school_class")
+        .order_by("school_class__sort_order", "school_class__name", "arm")
+    )
+    offers = list(
+        ClassSubject.objects.filter(classroom__is_active=True, subject__is_active=True)
+        .select_related("subject")
+        .order_by("subject__name")
+    )
+    assignments = (
+        {
+            (item.classroom_id, item.subject_id): item
+            for item in TeacherAssignment.objects.filter(session=session).select_related(
+                "teacher__user"
+            )
+        }
+        if session is not None
+        else {}
+    )
+    groups = []
+    for room in rooms:
+        items = []
+        for offer in offers:
+            if offer.classroom_id != room.pk:
+                continue
+            assignment = assignments.get((room.pk, offer.subject_id))
+            items.append(
+                {
+                    "subject": offer.subject,
+                    "mine": assignment is not None and assignment.teacher_id == teacher.pk,
+                    "taken_by": (
+                        assignment.teacher.full_name
+                        if assignment is not None and assignment.teacher_id != teacher.pk
+                        else ""
+                    ),
+                }
+            )
+        if items:
+            groups.append({"classroom": room, "items": items})
+    my_form_classes = (
+        list(
+            FormTeacherAssignment.objects.filter(session=session, teacher=teacher).select_related(
+                "classroom__school_class"
+            )
+        )
+        if session is not None
+        else []
+    )
+
+    if request.method == "POST":
+        if session is None or term is None:
+            messages.error(
+                request,
+                "No term is active. Ask the administrator to activate the session and term.",
+            )
+            return redirect("/m/setup/")
+        ready, busy = [], []
+        with transaction.atomic():
+            for raw in request.POST.getlist("offer"):
+                parts = raw.split(":")
+                if len(parts) != 2 or not all(part.isdigit() for part in parts):
+                    continue
+                classroom_id, subject_id = int(parts[0]), int(parts[1])
+                room = next((item for item in rooms if item.pk == classroom_id), None)
+                if room is None or not ClassSubject.objects.filter(
+                    classroom_id=classroom_id, subject_id=subject_id
+                ).exists():
+                    continue
+                subject = Subject.objects.filter(pk=subject_id).first()
+                if subject is None:
+                    continue
+                assignment = assignments.get((classroom_id, subject_id))
+                if assignment is not None and assignment.teacher_id != teacher.pk:
+                    busy.append(f"{subject.name} in {room.display_name}")
+                    continue
+                if assignment is None:
+                    try:
+                        with transaction.atomic():
+                            assignment = TeacherAssignment.objects.create(
+                                teacher=teacher,
+                                classroom=room,
+                                subject=subject,
+                                session=session,
+                            )
+                    except IntegrityError:
+                        assignment = TeacherAssignment.objects.filter(
+                            classroom=room, subject=subject, session=session
+                        ).first()
+                        if assignment is None or assignment.teacher_id != teacher.pk:
+                            busy.append(f"{subject.name} in {room.display_name}")
+                            continue
+                    else:
+                        log(
+                            request.user,
+                            "assignment.self_registered",
+                            obj=assignment,
+                            detail={"classroom": room.display_name, "subject": subject.name},
+                            request=request,
+                        )
+                        assignments[(classroom_id, subject_id)] = assignment
+                get_or_create_sheet(assignment, term)
+                ready.append(f"{subject.name} in {room.display_name}")
+        if ready:
+            messages.success(
+                request,
+                f"{len(ready)} record sheet{'s' if len(ready) != 1 else ''} ready: "
+                + "; ".join(ready) + ".",
+            )
+        if busy:
+            messages.warning(
+                request,
+                "Already taken by another teacher: " + "; ".join(busy)
+                + ". Ask the administrator to change the allocation.",
+            )
+        if not ready and not busy:
+            messages.info(request, "No subjects were selected.")
+        if request.POST.get("is_form_teacher"):
+            form_class = next(
+                (item for item in rooms if str(item.pk) == request.POST.get("form_class")), None
+            )
+            code = request.POST.get("form_code") or ""
+            existing = (
+                FormTeacherAssignment.objects.filter(
+                    classroom=form_class, session=session
+                ).select_related("teacher__user").first()
+                if form_class is not None
+                else None
+            )
+            if form_class is None:
+                messages.error(request, "Choose the class you are the form teacher of.")
+            elif existing is not None and existing.teacher_id != teacher.pk:
+                messages.error(
+                    request,
+                    f"{existing.teacher.full_name} is already the form teacher of "
+                    f"{form_class.display_name}. Ask the administrator to change it.",
+                )
+            elif not form_class.form_code_hash:
+                messages.error(
+                    request,
+                    f"{form_class.display_name} has no form teacher code yet. "
+                    "Ask the school administrator for one.",
+                )
+            elif not check_password(code, form_class.form_code_hash):
+                messages.error(
+                    request, f"That is not the form teacher code for {form_class.display_name}."
+                )
+            else:
+                FormTeacherAssignment.objects.update_or_create(
+                    classroom=form_class, session=session, defaults={"teacher": teacher}
+                )
+                log(
+                    request.user, "form_teacher.claimed",
+                    detail={"classroom": form_class.display_name}, request=request,
+                )
+                messages.success(
+                    request,
+                    f"You are now the form teacher of {form_class.display_name}. "
+                    "Your class folder is on the home screen.",
+                )
+        return redirect("/m/")
+
+    return render(
+        request,
+        "mobile/setup.html",
+        {
+            "active": "setup",
+            "teacher": teacher,
+            "session": session,
+            "term": term,
+            "groups": groups,
+            "my_form_classes": my_form_classes,
+            "rooms": rooms,
+        },
+    )
+
+
+@login_required(login_url="/login/")
+def form_class_list(request):
+    session, term = _active_term()
+    assignments = _form_teacher_classes(request.user, session)
+    entries = []
+    for assignment in assignments:
+        room = assignment.classroom
+        entries.append(
+            {
+                "assignment": assignment,
+                "students": Enrollment.objects.filter(session=session, classroom=room).count()
+                if session
+                else 0,
+                "sheets": ScoreSheet.objects.filter(term=term, assignment__classroom=room).count()
+                if term
+                else 0,
+            }
+        )
+    return render(
+        request,
+        "mobile/form_classes.html",
+        {
+            "active": "form",
+            "session": session,
+            "term": term,
+            "entries": entries,
+            "staff_view": request.user.can_review_results,
+        },
+    )
+
+
+@login_required(login_url="/login/")
+def form_class_folder(request, pk):
+    session, term = _active_term()
+    classroom = get_object_or_404(Classroom.objects.select_related("school_class"), pk=pk)
+    may_view, may_write = _class_access(request.user, classroom, session)
+    if not may_view:
+        raise PermissionDenied("Only the form teacher can open this class folder.")
+    enrollments = (
+        Enrollment.objects.filter(session=session, classroom=classroom)
+        .select_related("student")
+        .order_by("student__surname", "student__first_name")
+        if session
+        else []
+    )
+    summaries = (
+        {item.student_id: item for item in ResultSummary.objects.filter(term=term, classroom=classroom)}
+        if term
+        else {}
+    )
+    students = [
+        {"student": enrollment.student, "summary": summaries.get(enrollment.student_id)}
+        for enrollment in enrollments
+    ]
+    sheets = (
+        ScoreSheet.objects.filter(term=term, assignment__classroom=classroom)
+        .select_related("assignment__subject", "assignment__teacher__user")
+        .annotate(scored=Count("entries", filter=Q(entries__status="SCORED")))
+        .order_by("assignment__subject__name")
+        if term
+        else []
+    )
+    form_teacher = (
+        FormTeacherAssignment.objects.filter(classroom=classroom, session=session)
+        .select_related("teacher__user")
+        .first()
+        if session
+        else None
+    )
+    return render(
+        request,
+        "mobile/class_folder.html",
+        {
+            "active": "form",
+            "classroom": classroom,
+            "session": session,
+            "term": term,
+            "students": students,
+            "sheets": sheets,
+            "form_teacher": form_teacher,
+            "may_write": may_write,
+        },
+    )
+
+
+def _json_aware_login_required(view):
+    """Redirect browsers, but tell the autosave queue that it must sign in."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return view(request, *args, **kwargs)
+        if request.content_type and "application/json" in request.content_type:
+            return JsonResponse({"error": "Sign in required."}, status=401)
+        return redirect("/login/")
+
+    return wrapper
+
+
+@_json_aware_login_required
+def form_student_sheet(request, pk, student_pk):
+    session, term = _active_term()
+    classroom = get_object_or_404(Classroom.objects.select_related("school_class"), pk=pk)
+    may_view, may_write = _class_access(request.user, classroom, session)
+    if not may_view:
+        if request.method == "POST" and request.content_type and "application/json" in request.content_type:
+            return JsonResponse(
+                {"error": "Only the form teacher can open this result sheet."}, status=403
+            )
+        raise PermissionDenied("Only the form teacher can open this result sheet.")
+    if session is None or term is None:
+        messages.error(request, "No term is active.")
+        return redirect(f"/m/class/{classroom.pk}/")
+    enrollment = get_object_or_404(
+        Enrollment.objects.select_related("student"),
+        session=session,
+        classroom=classroom,
+        student_id=student_pk,
+    )
+    student = enrollment.student
+    results = list(
+        SubjectResult.objects.filter(student=student, session=session, term=term)
+        .select_related("subject")
+        .order_by("subject__name")
+    )
+    summary = ResultSummary.objects.filter(student=student, term=term).first()
+    if summary is None:
+        summary = compute_summary(student, session, term, classroom)
+    values = {
+        "present": summary.attendance_present,
+        "total": summary.attendance_total,
+        "class_remark": summary.class_teacher_remark,
+        "principal_remark": summary.principal_remark,
+    }
+    if request.method == "POST":
+        is_json = bool(request.content_type) and "application/json" in request.content_type
+        if not may_write:
+            if is_json:
+                return JsonResponse(
+                    {"error": "Only the form teacher or an administrator can write remarks."},
+                    status=403,
+                )
+            raise PermissionDenied("Only the form teacher or an administrator can write remarks.")
+        if is_json:
+            try:
+                data = json.loads(request.body.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return JsonResponse({"error": "The saved remarks could not be read."}, status=400)
+            if not isinstance(data, dict) or any(key not in data for key in REMARK_FIELDS):
+                return JsonResponse(
+                    {"error": "Send days present, total school days and both remarks."},
+                    status=400,
+                )
+        else:
+            data = request.POST
+        values = _remark_values(data)
+        present, total, class_remark, principal_remark, errors = _validate_remarks(values)
+        if errors:
+            if is_json:
+                return JsonResponse({"error": " ".join(errors), "errors": errors}, status=400)
+            for error in errors:
+                messages.error(request, error)
+        else:
+            _store_remarks(
+                request, summary, classroom, student,
+                present, total, class_remark, principal_remark,
+            )
+            if is_json:
+                return JsonResponse(
+                    {
+                        "saved": {
+                            "present": present,
+                            "total": total,
+                            "class_remark": class_remark,
+                            "principal_remark": principal_remark,
+                        },
+                        "saved_at": timezone.localtime().isoformat(),
+                    }
+                )
+            messages.success(request, f"Remarks saved for {student.full_name}.")
+            return redirect(f"/m/class/{classroom.pk}/student/{student.pk}/")
+    return render(
+        request,
+        "mobile/student_result.html",
+        {
+            "active": "form",
+            "classroom": classroom,
+            "session": session,
+            "term": term,
+            "student": student,
+            "results": results,
+            "summary": summary,
+            "values": values,
+            "may_write": may_write,
+        },
+    )
+
+
+@login_required(login_url="/login/")
+def help_page(request):
+    teacher = getattr(request.user, "teacher_profile", None)
+    return render(
+        request,
+        "mobile/help.html",
+        {"active": "help", "teacher": teacher},
+    )
+
+
+@login_required(login_url="/login/")
+def pending(request):
+    return render(request, "mobile/pending.html", {"active": "pending"})
+
+
+@login_required(login_url="/login/")
+def profile(request):
+    teacher = getattr(request.user, "teacher_profile", None)
+    errors = {}
+    if request.method == "POST":
+        current = request.POST.get("current_password", "")
+        new1 = request.POST.get("new_password1", "")
+        new2 = request.POST.get("new_password2", "")
+        if not request.user.check_password(current):
+            errors["current_password"] = "That is not your current password."
+        elif new1 != new2:
+            errors["new_password2"] = "The two new passwords do not match."
+        else:
+            try:
+                validate_password(new1, request.user)
+            except ValidationError as exc:
+                errors["new_password1"] = " ".join(exc.messages)
+        if not errors:
+            request.user.set_password(new1)
+            request.user.save(update_fields=["password"])
+            update_session_auth_hash(request, request.user)
+            log(request.user, "account.password_changed", obj=request.user, request=request)
+            messages.success(request, "Password changed. Use the new password next time you sign in.")
+            return redirect("/m/profile/")
+        messages.error(request, "The password was not changed. Check the messages below.")
+    return render(
+        request,
+        "mobile/profile.html",
+        {
+            "active": "profile",
+            "teacher": teacher,
+            "server_url": server_base_url(request),
+            "app_version": settings.APP_VERSION,
+            "errors": errors,
+        },
+    )
+
+
+def offline(request):
+    return render(request, "mobile/offline.html")
+
+
+def service_worker(request):
+    path = Path(settings.STATIC_SRC_DIR) / "mobile" / "sw.js"
+    try:
+        content = path.read_text(encoding="utf-8")
+    except OSError:
+        return HttpResponse("Service worker not available.", status=404, content_type="text/plain")
+    response = HttpResponse(content, content_type="application/javascript")
+    response["Service-Worker-Allowed"] = "/m/"
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+def manifest(request):
+    from config.branding import PRODUCT_NAME, PRODUCT_SHORT
+    from school.models import SchoolSettings
+
+    school = SchoolSettings.get()
+    name = f"{school.name or PRODUCT_NAME} — Teacher Portal"
+    return JsonResponse(
+        {
+            "id": "/m/",
+            "name": name,
+            "short_name": PRODUCT_SHORT,
+            "description": "Enter and submit scores securely over the school network.",
+            "start_url": "/m/",
+            "scope": "/m/",
+            "display": "standalone",
+            "orientation": "portrait",
+            "background_color": "#f4f6fa",
+            "theme_color": "#0b2545",
+            "icons": [
+                {"src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                {"src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                {"src": "/static/img/favicon.svg", "sizes": "any", "type": "image/svg+xml"},
+            ],
+        },
+        content_type="application/manifest+json",
+    )

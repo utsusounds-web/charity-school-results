@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Score sheets · {{ school.name }}{% endblock %}
+{% block page_title %}Score sheet monitor{% endblock %}
+{% block crumbs %}Results · Score sheets{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Score sheets</h1><p>Every subject/class sheet, its teacher and its submission status. Sheets are created automatically when a teacher opens the portal.</p></div>
+  <div class="btn-row">
+    {% if active_term %}
+    <form method="post" action="/score-sheets/generate/" class="inline-form">{% csrf_token %}<input type="hidden" name="term" value="{{ active_term.pk }}"><button class="btn btn-outline" type="submit">{% icon "sheets" %} Prepare all sheets</button></form>
+    {% endif %}
+    <a class="btn" href="/results/">{% icon "results" %} Review results</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card kpi"><span class="kpi-label">Draft / returned</span><span class="kpi-value">{{ counts.PENDING|default:0 }}</span></div>
+  <div class="card kpi"><span class="kpi-label">Submitted</span><span class="kpi-value">{{ counts.SUBMITTED|default:0 }}</span></div>
+  <div class="card kpi warn-kpi"><span class="kpi-label">Under review</span><span class="kpi-value">{{ counts.UNDER_REVIEW|default:0 }}</span></div>
+  <div class="card kpi ok"><span class="kpi-label">Approved / published</span><span class="kpi-value">{{ counts.FINAL|default:0 }}</span></div>
+</div>
+
+<form class="card card-pad mb-2 search-form" method="get">
+  <div class="field"><label>Session</label><select class="input" name="session"><option value="">All</option>{% for s in sessions %}<option value="{{ s.pk }}" {% if session_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Term</label><select class="input" name="term"><option value="">All</option>{% for t in terms %}<option value="{{ t.pk }}" {% if term_id == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Status</label><select class="input" name="status"><option value="">All</option>{% for value, label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Class</label><select class="input" name="classroom"><option value="">All</option>{% for room in classrooms %}<option value="{{ room.pk }}" {% if classroom == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.display_name }}</option>{% endfor %}</select></div>
+  <div class="field grow"><label>Search</label><input class="input" type="search" name="q" value="{{ query }}" placeholder="Subject or teacher"></div>
+  <button class="btn btn-navy" type="submit">Filter</button>
+  <a class="btn btn-ghost" href="/score-sheets/">Reset</a>
+</form>
+
+<div class="card">
+  {% if sheets %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Class</th><th>Subject</th><th>Teacher</th><th>Term</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+        <tbody>
+          {% for sheet in sheets %}
+            <tr>
+              <td class="name">{{ sheet.assignment.classroom.display_name }}</td>
+              <td>{{ sheet.assignment.subject.name }}</td>
+              <td>{{ sheet.assignment.teacher.full_name }}</td>
+              <td>{{ sheet.term.name }}<div class="small muted">{{ sheet.session.name }}</div></td>
+              <td><span class="badge {{ sheet.status|badge_class }}">{{ sheet.get_status_display }}</span></td>
+              <td class="small muted">{{ sheet.updated_at|date:"d M, H:i" }}</td>
+              <td class="right nowrap">
+                <a class="btn btn-outline btn-sm" href="/results/{{ sheet.pk }}/">Open</a>
+                <a class="btn btn-ghost btn-sm" href="/score-sheets/{{ sheet.pk }}/export/">Excel</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h3>No score sheets match</h3>
+      <p>Allocate subjects to teachers, then prepare the term's sheets.</p>
+      <a class="btn" href="/academics/assignments/">Allocations</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

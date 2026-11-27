@@ -1,0 +1,87 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Result review · {{ school.name }}{% endblock %}
+{% block page_title %}Result review{% endblock %}
+{% block crumbs %}Results · Approval &amp; publishing{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Result review &amp; publishing</h1>
+    <p>Approve each subject sheet, then publish the term. Only approved results appear on report cards, and every decision is kept in the approval trail.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/score-sheets/">{% icon "sheets" %} Score sheets</a>
+    <a class="btn btn-ghost" href="/reports/">{% icon "reports" %} Report cards</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card kpi"><span class="kpi-label">Sheets this term</span><span class="kpi-value">{{ stats.total_sheets }}</span></div>
+  <div class="card kpi ok"><span class="kpi-label">Approved or beyond</span><span class="kpi-value">{{ stats.ready_to_publish }}</span></div>
+  <div class="card kpi warn-kpi"><span class="kpi-label">Waiting for approval</span><span class="kpi-value">{{ stats.pending_sheets }}</span></div>
+  <div class="card kpi"><span class="kpi-label">Students with incomplete subjects</span><span class="kpi-value">{{ stats.incomplete_students }}</span></div>
+</div>
+
+<div class="card card-pad mb-2">
+  <div class="flex flex-wrap" style="justify-content:space-between">
+    <div style="max-width:64ch">
+      <h2 style="margin:0 0 4px">Publish this term</h2>
+      {% if term_id %}
+        {% if can_publish %}
+          <p class="small" style="margin:0">All {{ stats.total_sheets }} score sheet{{ stats.total_sheets|pluralize }} are approved. Publishing makes the term's report cards official.</p>
+        {% else %}
+          <p class="small muted" style="margin:0">{{ stats.pending_sheets }} sheet{{ stats.pending_sheets|pluralize }} still need review and approval before results can be published.</p>
+        {% endif %}
+      {% else %}
+        <p class="small muted" style="margin:0">Choose a term to review its sheets.</p>
+      {% endif %}
+    </div>
+    {% if term_id %}
+      <form method="post" action="/results/publish/" class="inline-form">
+        {% csrf_token %}
+        <input type="hidden" name="session" value="{{ session_id }}">
+        <input type="hidden" name="term" value="{{ term_id }}">
+        <button class="btn btn-navy" type="submit" {% if not can_publish %}disabled{% endif %}
+                data-confirm="Publish all approved results for this term? Report cards become official.">{% icon "check" size=15 %} Publish results</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<form class="card card-pad mb-2 search-form" method="get">
+  <div class="field"><label>Session</label><select class="input" name="session"><option value="">All</option>{% for s in sessions %}<option value="{{ s.pk }}" {% if session_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Term</label><select class="input" name="term"><option value="">All</option>{% for t in terms %}<option value="{{ t.pk }}" {% if term_id == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Status</label><select class="input" name="status"><option value="">All</option>{% for value, label in status_choices %}<option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Class</label><select class="input" name="classroom"><option value="">All</option>{% for room in classrooms %}<option value="{{ room.pk }}" {% if request.GET.classroom == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.display_name }}</option>{% endfor %}</select></div>
+  <button class="btn btn-navy" type="submit">Filter</button>
+  <a class="btn btn-ghost" href="/results/">Reset</a>
+</form>
+
+<div class="card">
+  {% if sheets %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Class</th><th>Subject</th><th>Teacher</th><th>Status</th><th>Submitted</th><th>Approved</th><th></th></tr></thead>
+        <tbody>
+          {% for sheet in sheets %}
+            <tr>
+              <td class="name">{{ sheet.assignment.classroom.display_name }}</td>
+              <td>{{ sheet.assignment.subject.name }}</td>
+              <td>{{ sheet.assignment.teacher.full_name }}</td>
+              <td><span class="badge {{ sheet.status|badge_class }}">{{ sheet.get_status_display }}</span></td>
+              <td class="small muted nowrap">{% if sheet.submitted_at %}{{ sheet.submitted_at|date:"d M, H:i" }}{% else %}—{% endif %}</td>
+              <td class="small muted nowrap">{% if sheet.approved_at %}{{ sheet.approved_at|date:"d M, H:i" }}{% else %}—{% endif %}</td>
+              <td class="right nowrap"><a class="btn btn-outline btn-sm" href="/results/{{ sheet.pk }}/">Review</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h3>No score sheets for this selection</h3>
+      <p>Prepare the term's sheets from the score sheet monitor, and ask teachers to submit their scores.</p>
+      <a class="btn" href="/score-sheets/">Open score sheets</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

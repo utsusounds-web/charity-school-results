@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Activity log · {{ school.name }}{% endblock %}
+{% block page_title %}Activity log{% endblock %}
+{% block crumbs %}System · Audit trail{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Audit trail</h1><p>Score changes, approvals, imports, promotions and sign-ins are recorded permanently.</p></div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Object</th><th>Detail</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr>
+            <td class="small nowrap">{{ entry.created_at|date:"d M Y H:i" }}</td>
+            <td>{{ entry.actor.display_name|default:"System" }}</td>
+            <td><span class="code">{{ entry.action }}</span></td>
+            <td class="small">{{ entry.model_name }}{% if entry.object_id %} #{{ entry.object_id }}{% endif %}</td>
+            <td class="small muted" style="max-width:420px">{{ entry.detail }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="5"><div class="empty"><p>No activity recorded yet.</p></div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

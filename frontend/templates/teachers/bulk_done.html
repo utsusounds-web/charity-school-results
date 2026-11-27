@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Teacher logins · {{ school.name }}{% endblock %}
+{% block page_title %}Teacher logins created{% endblock %}
+{% block crumbs %}People · Teachers · Logins{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Hand these logins over privately</h1>
+    <p>Each teacher signs in at the teacher portal on their phone. The temporary password is shown only on this screen and in the spreadsheet you download now.</p>
+  </div>
+  <div class="btn-row no-print">
+    <button class="btn btn-outline" type="button" onclick="window.print()">{% icon "printer" %} Print</button>
+    <a class="btn btn-outline" href="/teachers/add-many/credentials.xlsx">{% icon "download" %} Download spreadsheet</a>
+    <a class="btn btn-outline" href="/teachers/">{% icon "teachers" %} Teacher list</a>
+  </div>
+</div>
+
+<div class="alert alert-warn mb-2 no-print">
+  <strong>Passwords are one-time displays.</strong> They are stored in the database only as salted hashes; nobody — including you — can read them after this page. Download the spreadsheet before you leave.
+</div>
+
+<div class="card mb-2">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Staff ID</th><th>Teacher</th><th>Username</th><th>Temporary password</th></tr></thead>
+      <tbody>
+        {% for entry in credentials %}
+          <tr>
+            <td class="tabular">{{ entry.staff_id }}</td>
+            <td class="name">{{ entry.name }}</td>
+            <td class="code">{{ entry.username }}</td>
+            <td class="code">{{ entry.password }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if problems %}
+  <div class="alert alert-warn mb-2">
+    <strong>{{ problems|length }} row{{ problems|length|pluralize }} still need attention:</strong>
+    <ul style="margin:8px 0 0;padding-left:18px">
+      {% for row, message in problems %}<li>{{ row }} — {{ message }}</li>{% endfor %}
+    </ul>
+    <p class="small" style="margin:8px 0 0">Open <a href="/teachers/add-many/">Add many teachers</a> and enter only these teachers — the ones listed above already have logins.</p>
+  </div>
+{% endif %}
+
+<div class="card card-pad no-print">
+  <div class="flex between flex-wrap">
+    <div>
+      <strong>Finished handing them out?</strong>
+      <p class="small muted mb-0">Clearing removes the passwords from this browser session.</p>
+    </div>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="action" value="clear">
+      <button class="btn btn-outline" type="submit">Clear from this screen</button>
+    </form>
+  </div>
+</div>
+
+<div class="alert alert-info mt-2">
+  <strong>Next step:</strong> allocate each teacher a class and subject under <a href="/academics/assignments/">Teacher allocations</a> — or let the teacher choose every class and subject at once from <span class="code">/m/setup/</span> on her phone. A record sheet is created immediately either way.
+</div>
+{% endblock %}

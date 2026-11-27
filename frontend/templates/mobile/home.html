@@ -1,0 +1,109 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}My score sheets · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <span class="back">{{ greeting }}, {{ request.user.first_name|default:request.user.username }}</span>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>{{ school.name|default:app_name }}</h1>
+    <div class="sub">{% if term %}{{ term.name }} · {{ term.session.name }}{% else %}No active term — ask the school administrator{% endif %}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  <div class="mobile-card" data-queue-card hidden>
+    <div class="head">
+      <div>
+        <strong>Changes waiting to sync</strong>
+        <div class="small muted"><span data-queue-count>0</span> entry batches are stored on this device.</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="/m/pending/">Review</a>
+    </div>
+  </div>
+
+  {% if teacher or staff_view %}
+    <div class="section-title">
+      <h2>{% if staff_view %}Score sheets this term{% else %}My score sheets{% endif %}</h2>
+      <span class="small muted">{{ sheets|length }} sheet{{ sheets|length|pluralize }}</span>
+    </div>
+
+    {% for item in sheets %}
+      <a class="assignment-card" href="/m/sheet/{{ item.id }}/">
+        <div class="assignment-card-top">
+          <div>
+            <div class="subject">{{ item.subject }}</div>
+            <div class="meta left">{{ item.class }} · {{ item.subject_code }}</div>
+          </div>
+          <span class="badge {{ item.status|badge_class }}">{{ item.status_label }}</span>
+        </div>
+        <div class="progress"><span style="width:{{ item.counts.percent }}%"></span></div>
+        <div class="meta">
+          <span>{{ item.counts.scored }} of {{ item.counts.total }} scores entered</span>
+          <span>{% if item.editable %}Continue →{% else %}View →{% endif %}</span>
+        </div>
+        {% if item.return_reason %}
+          <div class="alert alert-warn" style="margin-top:10px">Returned: {{ item.return_reason }}</div>
+        {% endif %}
+      </a>
+    {% empty %}
+      <div class="mobile-card">
+        <div class="empty">
+          <h3>{% if term %}No sheets yet{% else %}No active term{% endif %}</h3>
+          {% if term %}
+            <p>{% if teacher %}Take the class and subject you teach and your record sheet appears immediately.{% else %}Sheets appear here once the administrator allocates them.{% endif %}</p>
+          {% else %}
+            <p>Ask the school administrator to activate the current academic session and term.</p>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+
+    {% if teacher and term %}
+      <a class="claim-card" href="/m/setup/">
+        <span class="claim-plus">{% icon "plus" size=20 %}</span>
+        <span>
+          <strong>Choose all my classes and subjects</strong>
+          <span class="small muted">Tick every subject once — a record sheet is created for each immediately.</span>
+        </span>
+      </a>
+    {% endif %}
+
+    {% if form_classes %}
+      <div class="section-title">
+        <h2>My class folder{% if form_classes|length > 1 %}s{% endif %}</h2>
+        <span class="small muted">Form teacher</span>
+      </div>
+      {% for entry in form_classes %}
+        <a class="assignment-card" href="/m/class/{{ entry.classroom.pk }}/">
+          <div class="assignment-card-top">
+            <div>
+              <div class="subject">{{ entry.classroom.display_name }}</div>
+              <div class="meta left">{{ entry.students }} student{{ entry.students|pluralize }}</div>
+            </div>
+            <span class="badge badge-info">{{ entry.ready }} result{{ entry.ready|pluralize }} complete</span>
+          </div>
+          <div class="meta">
+            <span>Every subject's scores arrive in this folder automatically</span>
+            <span>Open →</span>
+          </div>
+        </a>
+      {% endfor %}
+    {% endif %}
+  {% else %}
+    <div class="mobile-card">
+      <div class="empty">
+        <h3>Teacher profile not linked</h3>
+        <p>Your account has no teacher record yet. Ask the school administrator to add you under Teachers.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="mobile-card">
+    <div class="head"><strong>Using {{ app_short }} on your phone</strong></div>
+    <div class="notepad small">
+      <p>Open this page in Chrome or Edge, then choose <strong>Add to Home screen</strong>. The portal works while the phone is offline: your drafts are kept on this device and sent when the school network returns.</p>
+      <p class="muted">You never type student names — every name and ID comes from the school database.</p>
+      <a class="btn btn-outline btn-sm" href="/m/help/">{% icon "help" size=15 %} How to use this app</a>
+    </div>
+  </div>
+{% endblock %}

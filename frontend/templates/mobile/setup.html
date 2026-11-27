@@ -1,0 +1,109 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}My classes and subjects · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>Choose everything you teach</h1>
+    <div class="sub">{% if term %}{{ term.name }} · {{ term.session.name }} · a record sheet for every tick{% else %}No active term{% endif %}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  {% if not term %}
+    <div class="mobile-card">
+      <div class="empty">
+        <h3>No active term</h3>
+        <p>The school administrator must activate the current term before record sheets can be created.</p>
+      </div>
+    </div>
+  {% else %}
+    <form method="post" id="setup-form">
+      {% csrf_token %}
+      <div class="mobile-card">
+        <div class="head"><strong>Classes and subjects</strong></div>
+        <div class="notepad">
+          <p class="small muted" style="margin-top:0">Tick every subject you teach in each class. Press the button once — the system creates one record sheet per subject, ready for scores.</p>
+          <div class="small muted" style="margin-bottom:8px">Subjects marked <em>taken by</em> another teacher cannot be ticked. Ask the administrator to change an allocation.</div>
+          {% for group in groups %}
+            <details class="setup-group" {% if request.GET.class == group.classroom.pk|stringformat:"s" %}open{% endif %}>
+              <summary><strong>{{ group.classroom.display_name }}</strong>
+                <span class="small muted">{{ group.items|length }} subject{{ group.items|length|pluralize }}</span>
+              </summary>
+              {% for item in group.items %}
+                <label class="setup-row{% if item.taken_by %} muted{% endif %}">
+                  <input type="checkbox" name="offer" value="{{ group.classroom.pk }}:{{ item.subject.pk }}"
+                         {% if item.mine %}checked{% endif %}
+                         {% if item.taken_by %}disabled{% endif %}>
+                  <span class="setup-name">{{ item.subject.name }}</span>
+                  <span class="setup-note">
+                    {% if item.mine %}Your record sheet{% elif item.taken_by %}Taken by {{ item.taken_by }}{% else %}Free{% endif %}
+                  </span>
+                </label>
+              {% endfor %}
+            </details>
+          {% empty %}
+            <div class="empty" style="padding:18px"><p style="margin:0">The administrator has not added subjects to any class yet.</p></div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if not my_form_classes %}
+        <div class="mobile-card">
+          <div class="head"><strong>Are you a form teacher?</strong></div>
+          <div class="notepad">
+            <label class="setup-row" style="border:0;padding:0">
+              <input type="checkbox" id="is-form-teacher" name="is_form_teacher" value="1">
+              <span class="setup-name">Yes, I am the form teacher of a class</span>
+            </label>
+            <div id="form-teacher-fields" hidden>
+              <p class="small muted">A form teacher owns the class folder: every subject's results arrive in it, and the form teacher writes the form teacher's and principal's remarks. Use the class code the administrator gave you.</p>
+              <div class="field">
+                <label for="form-class">Class</label>
+                <select class="input" id="form-class" name="form_class">
+                  <option value="">Choose your class…</option>
+                  {% for room in rooms %}
+                    <option value="{{ room.pk }}">{{ room.display_name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label for="form-code">Form teacher class code</label>
+                <input class="input code" type="text" id="form-code" name="form_code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+              </div>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="mobile-card">
+          <div class="head"><strong>Form teacher</strong></div>
+          <div class="notepad">
+            {% for assignment in my_form_classes %}
+              <p class="small" style="margin:0 0 6px">You are the form teacher of <strong>{{ assignment.classroom.display_name }}</strong>. <a href="/m/class/{{ assignment.classroom.pk }}/">Open the class folder</a>.</p>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="mobile-card">
+        <div class="notepad">
+          <button class="btn" type="submit" style="width:100%">{% icon "check" %} Save and open my sheets</button>
+          <p class="small muted" style="margin:10px 0 0">Unticking a subject does not delete its record sheet or scores. Score sheets already submitted stay with the school.</p>
+        </div>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var toggle = document.getElementById('is-form-teacher');
+  var fields = document.getElementById('form-teacher-fields');
+  if (!toggle || !fields) { return; }
+  toggle.addEventListener('change', function () {
+    fields.hidden = !toggle.checked;
+  });
+})();
+</script>
+{% endblock %}

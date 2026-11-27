@@ -1,0 +1,85 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}LAN connection · {{ school.name }}{% endblock %}
+{% block page_title %}LAN connection{% endblock %}
+{% block crumbs %}System · Teacher access{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Connect teachers to this server</h1><p>Teachers only need the school Wi-Fi and the address below. No internet connection is used.</p></div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); align-items:start">
+  <div class="card">
+    <div class="card-head"><h2>Connection QR code</h2><span class="badge {% if https_enabled %}badge-approved{% else %}badge-info{% endif %}">{% if https_enabled %}HTTPS{% else %}HTTP{% endif %}</span></div>
+    <div class="card-body center">
+      <div class="qr-box"><img src="/qr.png" alt="QR code to open the teacher portal"></div>
+      <p class="url-box mt-2">{{ mobile_url }}</p>
+      <p class="small muted">Scan with a phone camera while connected to the school Wi-Fi.</p>
+      <div class="btn-row" style="justify-content:center">
+        <a class="btn btn-outline btn-sm" href="/qr.png" download="schoolresult-connection.png">{% icon "download" %} Download QR</a>
+        <a class="btn btn-outline btn-sm" href="{{ mobile_url }}" target="_blank" rel="noopener">{% icon "external" %} Test connection</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>How teachers connect</h2></div>
+      <div class="card-body">
+        <ol style="padding-left:18px;margin:0">
+          <li class="mb-2"><strong>Join the school Wi-Fi.</strong><div class="small muted">The phone must be on the same router/network as this computer.</div></li>
+          <li class="mb-2"><strong>Scan the QR code or type the address.</strong><div class="small muted code">{{ mobile_url }}</div>
+            <div class="small muted mt-1">If the school name does not resolve on a phone, type the numeric address instead: <span class="code">{{ mobile_ip_url }}</span></div></li>
+          <li class="mb-2"><strong>Sign in — or create the account.</strong><div class="small muted">If teacher sign-up is on, tap <strong>New teacher? Create your account</strong>, type the school sign-up code, then tick every class and subject taught. A record sheet is created for each subject at once.</div></li>
+          <li class="mb-2"><strong>Form teachers</strong> type the class code to open the class folder; every subject result arrives there automatically.</li>
+          <li><strong>Install to home screen</strong> (optional). The teacher portal is a PWA and keeps unsent scores if the connection drops.</li>
+        </ol>
+        <div class="alert alert-info mt-2">
+          No internet is required and no cloud account is used. Everything stays on this computer and the school router.
+        </div>
+      </div>
+    </div>
+
+    {% if https_enabled %}
+    <div class="card">
+      <div class="card-head"><h2>Trust the certificate on a phone</h2><span class="badge badge-warning">One-time step</span></div>
+      <div class="card-body">
+        <p class="small" style="margin-top:0">HTTPS uses the school's own certificate authority, created on this computer. A phone shows a warning until that authority is installed once on the phone. A QR code opens the address; it cannot install certificate trust.</p>
+        {% if ca_available %}
+        <a class="btn btn-outline btn-sm" href="/schoolresult-ca.crt" download="schoolresult-ca.crt">{% icon "download" %} Download schoolresult-ca.crt</a>
+        <ol class="small muted" style="padding-left:18px;margin:12px 0 0">
+          <li><strong>Android:</strong> download the file, open Settings → Security → More security settings → Encryption &amp; credentials → Install a certificate → CA certificate, then choose the downloaded file.</li>
+          <li><strong>iPhone/iPad:</strong> open this page in Safari, download the file, allow the profile, then Settings → General → VPN &amp; Device Management → install it. Finally enable it in Settings → General → About → Certificate Trust Settings.</li>
+          <li>Return to {{ mobile_url }} and sign in. Remove the certificate from the phone if the device leaves the school.</li>
+        </ol>
+        {% else %}
+        <div class="alert alert-warning">Certificates have not been generated on this computer yet. Open the Windows control panel and start the server; it creates the school certificate automatically.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-head"><h2>Server status</h2></div>
+      <div class="card-body">
+        <div class="stat-line"><span>Server address</span><span class="v small">{{ base_url }}</span></div>
+        <div class="stat-line"><span>Teacher sign-up</span><span class="v">{% if school.teacher_signup_code_hash %}<span class="badge badge-active">On</span>{% else %}<span class="badge badge-inactive">Off</span>{% endif %}</span></div>
+        <div class="stat-line"><span>Active sessions</span><span class="v">{{ active_sessions }}</span></div>
+        <div class="stat-line"><span>HTTPS</span><span class="v">{% if https_enabled %}Enabled{% else %}Not configured{% endif %}</span></div>
+        <div class="stat-line"><span>Database</span><span class="v"><span class="badge badge-active">PostgreSQL local</span></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>If a phone cannot connect</h2></div>
+      <div class="card-body">
+        <ul class="small muted" style="padding-left:18px;margin:0">
+          <li>Confirm the phone is on the school Wi-Fi, not mobile data.</li>
+          <li>Try the numeric IP address: <span class="code">{{ base_url }}</span></li>
+          <li>Ask the administrator to check the Windows Firewall rule for the application.</li>
+          <li>If HTTPS is enabled, the administrator must install the school's local certificate on teacher devices. Scanning a QR code alone does not install certificate trust.</li>
+          <li>Restart the server from the Windows control panel if the connection drops.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

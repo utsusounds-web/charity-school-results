@@ -1,0 +1,69 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your account · {{ school.name|default:app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
+</head>
+<body>
+<main style="max-width:480px;margin:0 auto;padding:26px 16px 40px">
+  <div class="auth-card">
+    <div class="art-brand" style="margin-bottom:18px"><span class="mark">{{ app_mark }}</span> {{ app_name }}</div>
+    <h2>Create your teacher account</h2>
+    <p class="sub">{{ school.name|default:app_name }}</p>
+
+    {% if messages %}
+      {% for message in messages %}<div class="message {{ message.tags }} mb-2">{{ message }}</div>{% endfor %}
+    {% endif %}
+
+    {% if not enabled %}
+      <div class="alert alert-warning mb-2">
+        Teacher sign-up is switched off. Ask the school administrator for a username and password, then sign in.
+      </div>
+      <a class="btn" href="/login/" style="width:100%">Go to sign in</a>
+    {% else %}
+      <p class="small muted">Fill in your name, choose a password you will remember, and type the school sign-up code the administrator gives you. You will then choose every class and subject you teach.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_first_name">First name</label>
+          <input class="input" type="text" id="id_first_name" name="first_name" value="{{ data.first_name }}" autocomplete="given-name" required>
+          {% if errors.first_name %}<div class="help" style="color:var(--danger)">{{ errors.first_name }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_last_name">Surname</label>
+          <input class="input" type="text" id="id_last_name" name="last_name" value="{{ data.last_name }}" autocomplete="family-name" required>
+          {% if errors.last_name %}<div class="help" style="color:var(--danger)">{{ errors.last_name }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_phone">Phone (optional)</label>
+          <input class="input" type="tel" id="id_phone" name="phone" value="{{ data.phone }}" autocomplete="tel">
+        </div>
+        <div class="field">
+          <label for="id_password1">Choose a password</label>
+          <input class="input" type="password" id="id_password1" name="password1" autocomplete="new-password" minlength="8" required>
+          <div class="help">At least 8 characters. You can change it later under Account.</div>
+          {% if errors.password1 %}<div class="help" style="color:var(--danger)">{{ errors.password1 }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_password2">Repeat the password</label>
+          <input class="input" type="password" id="id_password2" name="password2" autocomplete="new-password" minlength="8" required>
+          {% if errors.password2 %}<div class="help" style="color:var(--danger)">{{ errors.password2 }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_code">School sign-up code</label>
+          <input class="input code" type="text" id="id_code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+          <div class="help">Ask the school administrator for the code. It is not your password.</div>
+          {% if errors.code %}<div class="help" style="color:var(--danger)">{{ errors.code }}</div>{% endif %}
+        </div>
+        <button class="btn" type="submit" style="width:100%;margin-top:6px">Create my account</button>
+      </form>
+      <p class="small muted mt-3" style="text-align:center">Already have an account? <a href="/login/">Sign in</a></p>
+    {% endif %}
+  </div>
+</main>
+</body>
+</html>

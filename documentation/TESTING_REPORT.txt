@@ -1,0 +1,436 @@
+Charity School Results — Testing Report
+Version 1.2.1 · 26 November 2026 · Storytellers Nigeria
+
+This report separates what was actually executed from what still requires the
+school's hardware, a clean Windows test machine or a real installed school. No
+test below is claimed unless it was run. Section 0 and section 3 describe the
+1.2.1 work and its rebuild; sections 1, 2 and 4 describe the 1.2.0 work; the
+later baseline section records the 1.0.0 verification and is labelled as such
+because it was not fully re-run after the rename.
+
+ENVIRONMENT
+- Windows 11 (10.0.22000), 64-bit.
+- Python 3.15, Django 6.1.3, PostgreSQL 18, PyInstaller 6.22.3, Inno Setup 6
+  (command-line compiler reports only the major version).
+- The installed development PostgreSQL service (127.0.0.1:5544) stopped
+  listening after this machine was suspended overnight; it requires elevation
+  to restart. The 1.2.0 automated suite was therefore run against a temporary
+  PostgreSQL 18 cluster on 127.0.0.1:5599 created with initdb from the same
+  binaries. No application code differs between the two clusters.
+- Development school: Charity College, session 2026/2027, Term 1 active,
+  class JSS 1 A, Mathematics and English Language, two teacher accounts.
+- Browser verification used the in-app browser. It has no visible viewport on
+  this machine (screenshots fail with a 0×0 viewport), so page checks were done
+  at the HTTP/DOM level: pages were loaded, forms submitted through the real
+  endpoints, and the resulting responses were read back.
+
+EXECUTED AND PASSED — 1.2.1 (25 NOVEMBER 2026)
+
+0. Teacher autosave and offline work
+
+What changed: the form teacher's attendance and remarks form now posts JSON to
+the same page and is saved by a new mobile/remarks.js with debounce, an
+IndexedDB queue, a visible save state and a Save now button. The service worker
+now keeps a capped copy of teacher pages that teacher has opened, using
+network-first with cache fallback; when the server answers 500 or cannot be
+reached the last copy is shown. Draft storage is marked persistent when the
+browser allows it, and a pending batch is flushed when the page is hidden or
+closed.
+
+Executed:
+- `python manage.py test school.tests.FormRemarkApiTests` ran 9 tests in
+  67.921 s and reported OK. The tests cover: autosave writes both remarks and
+  returns them; whitespace is collapsed; impossible attendance returns 400 and
+  leaves the previous values in place; an insulting remark returns 400 and
+  stores nothing; a payload missing fields returns 400; another teacher gets a
+  JSON 403; an examinations officer gets a JSON 403; a signed-out JSON request
+  gets 401 (so the queue retries after sign-in instead of treating the login
+  page as success); and the page includes the form, the autosave script and the
+  save-state text.
+- `node --check` parsed remarks.js, sw.js, common.js, sheet.js and pending.js.
+- The six changed mobile templates (profile, student_result, pending, help,
+  offline, base) compile under the Django template engine. The profile page's
+  logout warning was checked at template level only; the browser flow was not
+  clicked through.
+- The full suite (section 0a below) was run on the same temporary cluster.
+
+NOT executed, and therefore not claimed:
+- Offline behaviour was not exercised in a real phone browser. IndexedDB
+  persistence across a reload, the service worker's page cache with the server
+  stopped, and the Save now/queue flow need a real Android Chrome or Edge
+  session or a Playwright run against the running server; this machine's
+  development tooling could not drive one. The server-side endpoint, permissions
+  and validators are covered by the tests above; the client scripts were only
+  syntax-checked and reviewed, not clicked through.
+- The 1.2.1 installer was compiled but not run (NOT EXECUTED item 1).
+
+0a. Full suite for 1.2.1
+`python manage.py test school.tests` ran 50 tests in 509.281 s, reported OK and
+exited 0: the 41 tests described in sections 1–2 plus the 9 remarks-autosave
+tests above. `python manage.py check` reports "System check identified no
+issues" and `makemigrations --check --dry-run` reports "No changes detected";
+1.2.1 adds no database tables.
+
+EXECUTED AND PASSED — 1.2.0 (24 NOVEMBER 2026)
+
+1. Automated tests and checks
+- `python manage.py check` reports "System check identified no issues".
+- `python manage.py makemigrations --check --dry-run` reports "No changes
+  detected"; the two new migrations (class form code + form teacher table, and
+  the school sign-up code) apply cleanly to the development database.
+- The full suite was run on the temporary cluster described above:
+  `python manage.py test school.tests` ran 41 tests and reported OK; exit
+  code 0. (The final run was paused for several hours by an overnight machine
+  suspend, so its printed elapsed time is not a useful benchmark; the earlier
+  unpaused run of the same suite took about five minutes.) The suite covers:
+  - bulk students: valid rows saved with enrolment, problems reported on the
+    done page, blank rows skipped, all-invalid submission re-rendered;
+  - bulk teachers: accounts created, staff IDs generated, passwords stored as
+    hashes and verifiable, one-time credentials workbook, clear action, and a
+    username clash that rejects only that row and lists the rejected row on the
+    done page while the other teacher is created;
+  - logo gallery: upload becomes active, rotate changes orientation, a second
+    upload becomes active, switching with "Use this", removal with fallback,
+    oversized and non-image uploads refused;
+  - record sheets: teacher and administrator receive a PDF with the expected
+    filename, another teacher receives 403;
+  - teacher self-registration (single class and subject): claim creates the
+    sheet and redirects to it, re-claim reuses it, a claim held by another
+    teacher is refused, a subject not offered by the class is refused;
+  - teacher sign-up: off by default and refused when off; a wrong school code
+    creates nothing; mismatched passwords refused; a valid code creates the
+    account with a hashed password, signs the teacher in and opens the subject
+    screen; a duplicate name gets a numbered username;
+  - one-screen subject setup: ticking two subjects creates two allocations and
+    two record sheets and both appear on the phone home; a subject held by
+    another teacher is reported and left untouched; a subject the class does
+    not offer is ignored;
+  - form teacher claim: refused without a class code, refused with a wrong
+    code, accepted with the right code and the folder appears on home; a class
+    that already has a form teacher is protected;
+  - class folder: the form teacher sees the subject folder and the enrolled
+    students and opens a student result sheet; another teacher receives 403 on
+    both pages; an examinations officer can read but receives 403 when saving
+    remarks; a student outside the class returns 404;
+  - form teacher remarks: attendance and both remarks are saved and logged with
+    before/after values; present greater than total is refused; an insulting
+    remark is refused and nothing is stored;
+  - administrator codes: the form teacher can be assigned from the Classes
+    page; a new class code matches the stored hash, is shown once and is absent
+    from the page afterwards; clearing works; the school sign-up code can be
+    generated (hash verified) and turned off;
+  - phone account: password change rejects a wrong current password, rejects
+    a mismatched confirmation, saves the new password, keeps the session and
+    shows the confirmation message;
+  - help and first-run guidance: help page, dashboard checklist, tour
+    attributes, product name, phone help, manifest branding, and the
+    connection page showing whether teacher sign-up is on.
+
+2. Page and HTTP walkthrough of the new features
+The new 1.2.0 screens were exercised through the real HTTP endpoints by the
+tests above: /m/join/ (sign-up form and disabled state), /m/setup/ (all-subject
+ticks and the form teacher claim fields), /m/ and /m/class/ (folder cards),
+/m/class/<id>/ and /m/class/<id>/student/<id>/ (folder, result sheet, remarks
+form and read-only state), /academics/classes/ (form teacher, new code, clear
+code) and /settings/#signup (generate and turn off). The responses were read
+back, including rendered messages, stored hashes, audits and redirect targets.
+The new screens were not photographed or clicked in a real phone browser; see
+NOT EXECUTED item 3.
+
+EARLIER — 1.1.0 INTERACTIVE WALKTHROUGH (22 NOVEMBER 2026)
+The following was executed for 1.1.0. It was not repeated for 1.2.0 because
+the code paths it covers are unchanged; the new 1.2.0 screens are covered by
+sections 1–2.
+- Guided tour: the tour started on the dashboard on first visit, highlighted the
+  matching navigation item or card, and moved through its steps with Next/Back.
+  Completion is stored so it does not repeat. The question-mark button in the
+  top bar and "Replay the tour" on the Help page restart it.
+  /static/js/tour.js was served with 200 after collectstatic.
+- Dashboard checklist: shows the remaining setup steps, a progress bar and a
+  done state, and disappears when every step is complete.
+- Logo gallery: uploaded a logo, saw it become active, rotated it, uploaded a
+  second logo, switched between them, and removed one. Report-card and
+  sign-in logo URLs followed the active record.
+- Bulk students: submitted a grid containing valid and invalid rows; the
+  valid students were created with enrolments, the done page listed the
+  problems and the number saved, and the page offered the way back to fix
+  rejected rows.
+- Bulk teachers: submitted two teachers; both signed-in accounts were created,
+  the done page showed the one-time passwords and the XLSX credentials
+  download returned a valid workbook.
+- Teacher self-registration: a teacher signed in on the phone portal, claimed
+  a class and subject, landed on the record sheet immediately, and downloaded
+  the record sheet PDF.
+- Help pages: the staff Help & guide page and the phone Help page rendered,
+  and their links pointed at routes that exist.
+- The temporary browser-test teachers, students and logos were removed from the
+  development database after the walkthrough.
+
+3. Frozen executable and installer rebuild (version 1.2.1)
+- PyInstaller 6.22.3 rebuilt the onedir bundle from
+  build\charityschoolresults.spec into dist\CharitySchoolResults with exit
+  code 0 (log ends in EXIT:0; only the known hidden-import warnings). The
+  bundle contains CharitySchoolResults.exe (11,705,641 bytes) and _internal
+  with the Python/Tcl runtimes and the complete frontend folder; the bundle is
+  104 MB on disk. The bundled files were compared byte-for-byte with the
+  source: static/mobile/remarks.js, sw.js (shell cache v3), common.js,
+  sheet.js, pending.js and the changed templates (profile, student_result,
+  pending, help, offline, base) are identical, so the frozen app contains the
+  autosave and offline work described in section 0.
+- Inno Setup 6 compiled installer\CharitySchoolResults.iss successfully to
+  release\CharitySchoolResults_Setup.exe (about 61 MB) with AppVersion 1.2.1.
+  The setup was last compiled after this report was finalised, so the copy of
+  the guides inside it matches the documentation folder. It bundles the private
+  PostgreSQL runtime and downloads nothing during installation.
+- The shipping executable and the 1.2.1 installer were NOT launched, neither
+  on this development machine nor on a clean Windows computer: port 443 needs
+  elevation and the installer replaces services. `manage.py check` reported no
+  issues for the source the bundle was built from. The 1.0.0 frozen app was
+  previously launched with a non-elevated development manifest and passed
+  `--check`; that check was not repeated for 1.2.1.
+
+4. Documentation review
+- README, installation guide, administrator guide, teacher guide,
+  troubleshooting, security notes, install notes, licence and this report were
+  updated for version 1.2.0, the sign-up code, the class codes, one-screen
+  subject setup, the form teacher folder, the remark rules and the upgrade
+  behaviour.
+- Statements were checked against the code and the tests; for example codes are
+  stored only as hashes and shown once, a subject held by another teacher is
+  refused, an examinations officer can read a folder but not write remarks,
+  attendance must satisfy 0 ≤ present ≤ total ≤ 400, and an allocation that
+  already holds scores cannot be deleted from the allocation page.
+
+EARLIER BASELINE — VERSION 1.0.0 (20 NOVEMBER 2026)
+
+The checks below were executed against the 1.0.0 build before the rename. The
+code paths they cover were not all re-run for 1.2.0; branding changed after
+these runs, and the 1.2.0 rebuild is covered by sections 1–3 above.
+
+5. Application checks
+- django-admin check reported no issues for the configured project.
+- All test pages returned expected status codes with DEBUG=False and collected
+  static files served by WhiteNoise.
+
+6. Report cards
+- Reports index, preview, individual PDF and class ZIP returned 200 for the
+  administrator: /reports/, /reports/5/, /reports/5/pdf/,
+  /reports/class/1/pdf/?term=2 (ZIP contained three PDF entries).
+- PDF output verified visually: navy header, school name, student information,
+  dynamic assessment columns, grading key, attendance, remarks boxes,
+  signatures and footer. The layout switches to landscape when more than three
+  assessment components exist.
+- Unpublished summaries return 404 for preview and PDF, including a direct URL
+  guess. Unknown IDs return 404.
+- Report download is recorded in the activity log (report.download).
+
+7. Analytics
+- /analytics/ filters by term and classroom and returned 200 for the
+  administrator. A teacher session was redirected away.
+- Aggregates and chart JSON matched the database (Mathematics average 71.9,
+  pass rate 100%, grades A/B/C present). Chart.js loaded from the local vendor
+  file; no console errors were recorded.
+
+8. Backups
+- Manual backup created through the page and the command: verified ZIP with
+  manifest, PostgreSQL custom dump and SHA-256 checksum (0.02 MB in the test
+  school).
+- Verification, download, admin-only access and the restore confirmation page
+  behaved as specified.
+- A backup was restored into a scratch database (schoolresult_restore_probe)
+  with pg_restore exit code 0 and matching row counts; the scratch database was
+  then dropped. Restoring over the live development database was not performed
+  because it would destroy the test data.
+
+9. HTTPS and LAN serving
+- Local CA and server certificate generated with SANs for schoolresult.local,
+  localhost, the computer name, 127.0.0.1 and the LAN address 192.168.0.139.
+- HTTPS health endpoint returned 200 with database "ok" and configured true.
+- GET /login/, /static/css/app.css, /m/ (after login) and /connect/ returned
+  200 through the TLS proxy.
+- Anonymous GET /m/ redirected to /login/?next=/m/ (no crash).
+- Administrator and teacher logins over HTTPS succeeded. sessionid and csrftoken
+  cookies were marked Secure; sessionid was HttpOnly.
+- /schoolresult-ca.crt downloads the CA certificate (application/x-x509-ca-cert,
+  1,545 bytes).
+- The connection page shows the schoolresult.local URL, the numeric IP fallback,
+  the CA download and honest certificate-trust instructions.
+- Teacher portal pages /m/, /m/pending/, /m/profile/, /m/offline/, manifest and
+  service worker returned 200; /m/sheet/2/ opened for the assigned teacher.
+
+10. Concurrent sessions
+- 30 temporary teacher accounts were created, each signed in, then 30 threads
+  repeatedly requested /m/, /api/session/, /api/assignments/, /m/pending/ and
+  /m/profile/ for 30 seconds through HTTPS.
+- 890 requests, all HTTP 200, zero errors. Latency on this development machine:
+  median 909 ms, p95 1,599 ms, p99 1,933 ms, maximum 2,124 ms. Logins were slow
+  (about 2.6 s each) because of the password hashing cost on this CPU.
+- The 30 temporary accounts were deleted after the test.
+
+11. Score-save concurrency
+- With a draft sheet open, two simultaneous saves carried the same client UUID:
+  both returned saved, the entry was written once and its version increased once
+  (idempotent retry).
+- Two simultaneous saves with the same version but different values: one saved,
+  the other received a conflict with the server value; the server value was not
+  silently overwritten (final version 3, one accepted score).
+- Two simultaneous saves without a valid client UUID behaved safely: one save
+  won, the other received a conflict with the winner's value.
+
+12. Windows control panel
+- The panel rendered with the navy/gold design, read the server health endpoint
+  and showed status, version, last backup, backup storage, the primary address,
+  the IP fallback and recent backup files.
+- "Backup now" through the panel's maintenance mode created and verified a ZIP.
+- Start/stop/restart, QR window, open app, open data folder, view logs and
+  auto-start used real commands; no placeholder handlers remained.
+- After the rename, the same panel code now displays "Charity School Results"
+  and "CS"; the task name SchoolResult Server and the schoolresult.local
+  hostname are intentionally unchanged for upgrades. The renamed panel was not
+  launched and photographed again for 1.1.0; the code change is text and title
+  strings only.
+
+13. Frozen executable and bundled runtime (1.0.0)
+- PyInstaller produced a single onedir executable shared by the control panel
+  and the background server (windowed, UAC administrator manifest, application
+  icon). The mode tests below were run with the identical build compiled
+  without the elevation manifest, so no UAC prompt was needed.
+- Frozen maintenance modes executed: --check ("System check identified no
+  issues"), --backup (created schoolresult_20261120_195709.zip through pg_dump),
+  --make-certs --force (new CA and server certificate with SANs),
+  --provision (created data folders and a configuration.json with random
+  secrets).
+- The frozen server was started against the HTTPS test configuration and served
+  https://127.0.0.1:8441/health/ (200, database ok), /login/ (200) and the
+  WhiteNoise static CSS (200).
+- The bundled PostgreSQL 18 runtime (postgres\bin, lib and share copied from the
+  installed PostgreSQL 18) was exercised directly: initdb with SCRAM
+  authentication, start on port 5546, createdb, a psql query returning
+  "PostgreSQL 18.4 ... schooladmin|schoolresult_probe", then a clean stop. All
+  commands exited 0.
+
+14. Installer executed (1.0.0, development machine)
+- release\SchoolResult_Setup.exe was run with /VERYSILENT on this Windows 11
+  computer. The installed cluster uses port 5545 so the development cluster on
+  5544 kept running; HTTPS uses port 443.
+- Executed: configuration with random secret and database password, PostgreSQL
+  18 initdb, service SchoolResultPostgreSQL (running), migrations, static
+  files, local CA and server certificate, firewall rule, scheduled tasks,
+  CA trusted in the machine Root store and the health check.
+- Result: https://127.0.0.1/ redirects to /setup/; /login/ and /setup/ return
+  200; /health/ returns {"status":"ok","database":"ok","configured":false};
+  the LAN address https://192.168.0.139/health/ returns 200 and
+  https://schoolresult.local/ returns 200 after the hosts entry.
+- Defect found on this slow disk: PostgreSQL needed more than 60 seconds to
+  accept connections. install_postgres.ps1 failed, the database was never
+  created, and Setup still ended with exit code 0 and continued. The installer
+  was fixed: it now waits up to 180 seconds for PostgreSQL, verifies the
+  database is reachable, aborts the remaining steps and returns a non-zero
+  exit code with a clear message when any step fails, writes step transcripts
+  to C:\ProgramData\SchoolResult\logs, and adds 127.0.0.1 schoolresult.local to
+  the hosts file. The installed instance was repaired (database created,
+  migrations applied, health 200) with those same scripts.
+- The hardened abort path has not been exercised end to end yet; see item 1.
+
+15. Computers without Python (dependency audit)
+- The executable is a PyInstaller onedir build: its _internal folder contains
+  python315.dll, base_library.zip, the Tcl/Tk 9 libraries, the Tk extension and
+  VCRUNTIME140.dll / VCRUNTIME140_1.dll. The program does not read or import the
+  computer's own Python installation.
+- Auditing the bundled PostgreSQL 18 binaries found imports of VCRUNTIME140.dll,
+  VCRUNTIME140_1.dll and MSVCP140.dll. PostgreSQL's Windows distribution does
+  not ship them and a freshly installed Windows 10/11 may not have them, so the
+  installer now carries the three Microsoft-signed redistributable DLLs in
+  postgres\bin (verified signature: Microsoft Windows Software Compatibility
+  Publisher). installer\build_installer.ps1 copies and signature-checks them.
+- The Universal C runtime (api-ms-win-crt-*.dll) is part of Windows 10 and 11;
+  the installer requires Windows 10 or later, 64-bit.
+- No other dependency was found: PowerShell, certutil, schtasks, sc, taskkill
+  and icacls are part of Windows; no .NET, Java, Python or internet is needed.
+- The absence of Python itself could not be reproduced on this build machine
+  (it has Python); this is covered by the clean-VM test in item 1.
+
+NOT EXECUTED — REQUIRED BEFORE SCHOOL ROLLOUT
+
+1. CharitySchoolResults_Setup.exe end to end on clean Windows
+The 1.2.0 installer was compiled but not run, on this machine or on a clean
+Windows installation without Python or the Visual C++ redistributable. This is
+the largest remaining gap. It must be tested on a fresh Windows 10/11 VM,
+including: UAC, port 443, PostgreSQL service startup, certificate trust,
+firewall, first-run wizard, health check, reboot, daily backup task and
+uninstall with and without data removal.
+
+2. In-place upgrade from a real 1.0.0 school installation
+The scripts and installer are written to reuse C:\ProgramData\SchoolResult, the
+service SchoolResultPostgreSQL, the scheduled tasks, the firewall rule and the
+existing certificates, and InstallDelete removes the old SchoolResult.exe. This
+has not been rehearsed on a machine that contains real 1.0.0 school data. Use a
+backup and a spare computer to rehearse it before upgrading a live school.
+
+3. Real phones
+The in-app browser cannot capture a phone viewport, so the PWA was verified
+structurally over HTTPS but not visually on Android or iOS. Test at least one
+Android and one iPhone: certificate installation, add to home screen, offline
+queue, reconnect, conflict warning, phone sign-up with the school code,
+one-screen subject ticks, the form teacher claim with a class code, the folder
+and student result sheet, attendance and both remarks, record-sheet PDF and the
+password change form.
+
+4. 30 simultaneous score writers
+30 concurrent authenticated sessions were tested, and idempotency/conflict
+behaviour was tested with parallel saves. The data model allows one teacher per
+class-subject-session, so a true 30-distinct-writer test needs 30 sheets. It was
+not run. Run it on the real school network with 30 phones before term-end.
+
+5. Power loss and disk failure
+The backup format was verified and restored into a scratch database, but a
+physical power cut during a save, and full disaster recovery to a replacement
+computer, were not exercised. Rehearse restoring on a spare machine.
+
+6. Long-running operation
+The server was not left running for days with real traffic. Monitor memory and
+the rotating logs during the school pilot.
+
+KNOWN LIMITATIONS
+- The installer is unsigned. SmartScreen will warn until a commercial
+  code-signing certificate is purchased.
+- schoolresult.local depends on local name resolution. Some routers/phones do
+  not resolve .local; the numeric IP fallback and certificate SANs cover this.
+- If the server's IP changes, the certificate must be regenerated and phones
+  must trust the new CA.
+- Offline entries live in the phone browser's IndexedDB queue; clearing site
+  data loses unsent entries. This is stated to teachers in the guide.
+- The TLS terminator is a small threaded Python proxy, not a hardened product
+  such as nginx. It enforces TLS 1.2+ and is adequate for a school LAN, but it
+  is not intended for exposure to the internet.
+- Password hashing at Django 6 defaults makes first logins slow on older CPUs;
+  30 simultaneous logins took about 80 seconds in total on this machine.
+- A class-subject allocation that already holds score sheets cannot be removed
+  or handed to another teacher from the allocation page. This protects entered
+  scores, but replacing a teacher mid-term needs a developer-assisted change.
+- Automated tests cover the new 1.2.0 flows but not every older screen; the
+  baseline verification in sections 5–15 was manual.
+- A web page cannot switch a phone onto the school Wi-Fi by itself. The first
+  step is always the phone's own Wi-Fi settings or the control panel QR code;
+  the "New teacher? Create your account" button only starts the account flow
+  once the page is reachable.
+
+PILOT CHECKLIST FOR THE SCHOOL
+[ ] Clean Windows install and reboot (1.2.0)
+[ ] In-place upgrade rehearse on a spare copy of an older installation
+[ ] First-run wizard and one real administrator
+[ ] Turn on teacher sign-up, give the school code privately, sign up two teachers
+[ ] Two teachers tick their subjects on one screen and see each sheet at once
+[ ] Create a class code, claim a class as form teacher on one phone
+[ ] Subject teacher enters scores; form teacher sees them in the folder
+[ ] Form teacher writes attendance and both remarks; a second teacher cannot
+[ ] Two classes, real students, bulk grid and Excel import with preview
+[ ] Two logos uploaded, one rotated and switched
+[ ] Return and re-submit with a reason
+[ ] Approve, publish, download individual and class PDFs
+[ ] Remark rejection test (insulting wording must be refused)
+[ ] Teacher changes her own password on the phone, then signs in again
+[ ] Unplug Wi-Fi during entry, reconnect, confirm Saved
+[ ] Manual backup, copy to external drive, restore on a spare computer
+[ ] 30 phones on the school network for one period
+[ ] Verify Windows task "SchoolResult Daily Backup" ran the next morning

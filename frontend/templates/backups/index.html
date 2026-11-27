@@ -1,0 +1,100 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Backup &amp; recovery · {{ school.name }}{% endblock %}
+{% block page_title %}Backup &amp; recovery{% endblock %}
+{% block crumbs %}System · Backup &amp; recovery{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Backup &amp; recovery</h1>
+    <p>A backup contains the complete database and every uploaded file (photos, logo) in one verified ZIP. Backups are stored outside the web-served media folder and only administrators can download them.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-ghost" href="/activity/">{% icon "activity" %} Activity log</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card kpi">
+    <span class="kpi-label">Last backup</span>
+    <span class="kpi-value">{% if summary.last %}{{ summary.last.created_at|date:"d M" }}{% else %}None{% endif %}</span>
+    <span class="kpi-foot">{% if summary.last %}{{ summary.last.created_at|date:"H:i" }} · {{ summary.last.get_kind_display }}{% else %}Create the first backup now{% endif %}</span>
+  </div>
+  <div class="card kpi"><span class="kpi-label">Backups kept</span><span class="kpi-value">{{ summary.count }}</span><span class="kpi-foot">Oldest copies are pruned after 30</span></div>
+  <div class="card kpi"><span class="kpi-label">Storage used</span><span class="kpi-value">{{ summary.total_mb }} MB</span><span class="kpi-foot">Database + files</span></div>
+  <div class="card kpi {% if summary.last and not summary.last.verified_at %}warn-kpi{% endif %}">
+    <span class="kpi-label">Integrity</span>
+    <span class="kpi-value">{% if summary.last and summary.last.verified_at %}Verified{% elif summary.last %}Unverified{% else %}—{% endif %}</span>
+    <span class="kpi-foot">{% if summary.last.verified_at %}{{ summary.last.verified_at|date:"d M, H:i" }}{% else %}Run verify on the latest copy{% endif %}</span>
+  </div>
+</div>
+
+<div class="grid grid-2 mb-2">
+  <form class="card card-pad" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <h2 style="margin-top:0">Back up now</h2>
+    <p class="small muted">Creates a consistent PostgreSQL dump and copies uploaded files. Safe to run while teachers are entering scores.</p>
+    <div class="field">
+      <label for="note">Note (optional)</label>
+      <input class="input" id="note" name="note" maxlength="255" placeholder="For example: End of second term">
+    </div>
+    <button class="btn btn-navy" type="submit" data-confirm="Create a new backup of the database and uploaded files?">{% icon "database" %} Create backup</button>
+  </form>
+  <div class="card card-pad">
+    <h2 style="margin-top:0">Automatic backups</h2>
+    <p class="small muted">The installer registers a daily Windows task, <strong>SchoolResult Daily Backup</strong> (the task keeps its original name so upgrades do not duplicate it), which writes an automatic copy every evening. You can also run a backup from the {{ app_name }} control panel.</p>
+    <p class="small muted" style="margin-bottom:0">Backup folder: <span class="code">{{ folder }}</span></p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Backup history</h2><span class="muted small">Newest first</span></div>
+  {% if records %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>File</th><th>Type</th><th>Created</th><th>Size</th><th>Integrity</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for record in records %}
+            <tr>
+              <td class="mono small">{{ record.filename }}{% if record.note %}<div class="small muted">{{ record.note }}</div>{% endif %}</td>
+              <td><span class="badge {% if record.kind == 'PRE_RESTORE' %}badge-review{% else %}badge-draft{% endif %}">{{ record.get_kind_display }}</span></td>
+              <td class="nowrap small">{{ record.created_at|date:"d M Y, H:i" }}{% if record.created_by %}<div class="muted">{{ record.created_by.get_full_name|default:record.created_by.username }}</div>{% endif %}</td>
+              <td class="nowrap">{{ record.size_mb }} MB</td>
+              <td class="nowrap small">
+                {% if record.verified_at %}<span class="badge badge-approved">Verified</span>
+                {% elif record.restored_at %}<span class="badge badge-review">Restored</span>
+                {% else %}<span class="badge badge-draft">Not verified</span>{% endif %}
+              </td>
+              <td class="right nowrap">
+                <form class="inline-form" method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="verify">
+                  <input type="hidden" name="record" value="{{ record.pk }}">
+                  <button class="btn btn-ghost btn-sm" type="submit">Verify</button>
+                </form>
+                <a class="btn btn-ghost btn-sm" href="/backups/{{ record.pk }}/download/">Download</a>
+                <a class="btn btn-outline btn-sm" href="/backups/{{ record.pk }}/restore/">Restore</a>
+                <form class="inline-form" method="post" action="/backups/{{ record.pk }}/delete/">
+                  {% csrf_token %}
+                  <button class="btn btn-ghost btn-sm" type="submit" data-confirm="Delete {{ record.filename }} permanently?">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h3>No backups yet</h3>
+      <p class="muted">Create your first backup before entering results. It protects the whole school in one file.</p>
+    </div>
+  {% endif %}
+</div>
+
+<div class="alert alert-warn mt-2">
+  <strong>About restore:</strong> a restore replaces the live database and merges uploaded files. A safety copy is taken automatically first. Only restore a backup you recognise, and expect to sign in again afterwards.
+</div>
+{% endblock %}

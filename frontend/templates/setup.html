@@ -1,0 +1,155 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up your school · {{ app_name }}</title>
+  <link rel="icon" href="{% static 'img/favicon.png' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body style="background:var(--bg)">
+<div class="setup-shell">
+  <div class="setup-head">
+    <div class="mark">{{ app_mark }}</div>
+    <h1>Set up your school</h1>
+    <p class="muted">{{ app_name }}. This runs once: enter the school details, create the administrator account, and the server is ready for teachers.</p>
+  </div>
+
+  {% if form.errors %}
+    <div class="alert alert-danger mb-2">Please correct the highlighted fields below.</div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="card card-pad setup-section">
+      <h3><span class="step-dot">1</span> School identity</h3>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="{{ form.name.id_for_label }}">School name *</label>
+          {{ form.name }}
+          {{ form.name.errors }}
+        </div>
+        <div class="field full">
+          <label for="{{ form.address.id_for_label }}">School address *</label>
+          {{ form.address }}
+          {{ form.address.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.phone.id_for_label }}">Phone (optional)</label>
+          {{ form.phone }}
+        </div>
+        <div class="field">
+          <label for="{{ form.email.id_for_label }}">Email (optional)</label>
+          {{ form.email }}
+        </div>
+        <div class="field">
+          <label for="{{ form.motto.id_for_label }}">Motto (optional)</label>
+          {{ form.motto }}
+        </div>
+        <div class="field">
+          <label for="{{ form.logo.id_for_label }}">School logo</label>
+          {{ form.logo }}
+          <div class="help">PNG or JPG. Used on report cards.</div>
+        </div>
+        <div class="field">
+          <label for="{{ form.principal_name.id_for_label }}">Principal's name</label>
+          {{ form.principal_name }}
+          <div class="help">Printed on report cards above the signature line.</div>
+        </div>
+        <div class="field">
+          <label for="{{ form.final_score_max.id_for_label }}">Final score maximum</label>
+          {{ form.final_score_max }}
+          <div class="help">Usually 100. Scores are normalized to this scale.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad setup-section">
+      <h3><span class="step-dot">2</span> Academic session</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label for="{{ form.session_name.id_for_label }}">Session name *</label>
+          {{ form.session_name }}
+          {{ form.session_name.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.term_number.id_for_label }}">Starting term *</label>
+          {{ form.term_number }}
+        </div>
+        <div class="field">
+          <label for="{{ form.session_start.id_for_label }}">Session starts *</label>
+          {{ form.session_start }}
+          {{ form.session_start.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.session_end.id_for_label }}">Session ends *</label>
+          {{ form.session_end }}
+          {{ form.session_end.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.term_start.id_for_label }}">Term starts *</label>
+          {{ form.term_start }}
+          {{ form.term_start.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.term_end.id_for_label }}">Term ends *</label>
+          {{ form.term_end }}
+          {{ form.term_end.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.next_term_begins.id_for_label }}">Next term begins (optional)</label>
+          {{ form.next_term_begins }}
+        </div>
+        <div class="field">
+          <label for="{{ form.grading_preset.id_for_label }}">Grading scale *</label>
+          {{ form.grading_preset }}
+          <div class="help">Fully editable later under Grading scale.</div>
+        </div>
+        <div class="field full">
+          <label class="checkbox-row">{{ form.load_starter_assessments }} {{ form.load_starter_assessments.label }}</label>
+          <div class="help">{{ form.load_starter_assessments.help_text }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad setup-section">
+      <h3><span class="step-dot">3</span> Administrator account</h3>
+      <p class="small muted">This account manages the school. There is no default password — choose a strong one now.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="{{ form.admin_first_name.id_for_label }}">First name *</label>
+          {{ form.admin_first_name }}
+          {{ form.admin_first_name.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.admin_last_name.id_for_label }}">Surname *</label>
+          {{ form.admin_last_name }}
+          {{ form.admin_last_name.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.admin_username.id_for_label }}">Username *</label>
+          {{ form.admin_username }}
+          {{ form.admin_username.errors }}
+        </div>
+        <div class="field"></div>
+        <div class="field">
+          <label for="{{ form.admin_password.id_for_label }}">Password *</label>
+          {{ form.admin_password }}
+          {{ form.admin_password.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.admin_password2.id_for_label }}">Confirm password *</label>
+          {{ form.admin_password2 }}
+          {{ form.admin_password2.errors }}
+        </div>
+      </div>
+    </div>
+
+    <div class="flex between mt-2">
+      <p class="small muted mb-0">Everything is stored on this computer. No internet connection is required.</p>
+      <button class="btn" type="submit">{% icon "check" %} Finish setup</button>
+    </div>
+  </form>
+</div>
+</body>
+</html>

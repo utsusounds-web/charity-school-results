@@ -1,0 +1,34 @@
+# Runtime configuration and secrets
+backend/configuration.json
+backend/configuration.local.json
+*.key
+*.pem
+certs/
+
+# School data (never commit student records or media)
+storage/
+
+# Build output
+build/pg/
+build/work/
+build/*.spec.bak
+dist/
+release/
+*.exe
+
+# Development scratch and local smoke artefacts
+.dev/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

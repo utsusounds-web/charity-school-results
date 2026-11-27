@@ -1,0 +1,130 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Classes &amp; arms · {{ school.name }}{% endblock %}
+{% block page_title %}Classes &amp; arms{% endblock %}
+{% block crumbs %}Academics · Classes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Classes and class arms</h1><p>A class is the year group (JSS 1). An arm is the actual group students belong to (JSS 1A, JSS 1B).</p></div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); align-items:start">
+  <div class="card">
+    <div class="card-head"><h2>Classes</h2><span class="small muted">{{ classrooms|length }} arm(s) total</span></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Class</th><th>Arms</th><th>Students</th><th></th></tr></thead>
+        <tbody>
+          {% for class in classes %}
+            <tr>
+              <td class="name">{{ class.name }}<div class="small muted">Order {{ class.sort_order }}</div></td>
+              <td>
+                {% for arm in class.arms.all %}
+                  <span class="badge {% if arm.is_active %}badge-active{% else %}badge-inactive{% endif %}" style="margin:2px">{{ arm.display_name }} · {{ arm.students.count }}</span>
+                {% empty %}<span class="small muted">No arms</span>{% endfor %}
+              </td>
+              <td class="tabular">{{ class.student_count }}</td>
+              <td class="right nowrap">
+                <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="delete_class"><input type="hidden" name="class_id" value="{{ class.pk }}"><button class="btn btn-ghost btn-sm" type="submit">Delete</button></form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4"><div class="empty"><p>No classes created yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-head" style="border-top:1px solid var(--line)"><h2>All class arms</h2></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Class arm</th><th>Students</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for room in classrooms %}
+            <tr>
+              <td class="name">{{ room.display_name }}</td>
+              <td class="tabular">{{ room.student_count }}</td>
+              <td>{% if room.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-inactive">Inactive</span>{% endif %}</td>
+              <td class="right nowrap">
+                <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="toggle_arm"><input type="hidden" name="arm_id" value="{{ room.pk }}"><button class="btn btn-ghost btn-sm" type="submit">{% if room.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-head" style="border-top:1px solid var(--line)">
+      <h2>Form teachers and class codes</h2>
+      <span class="small muted">{% if active_session %}{{ active_session.name }}{% else %}No active session{% endif %}</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Class arm</th><th>Form teacher</th><th>Class code</th><th></th></tr></thead>
+        <tbody>
+          {% for room in classrooms %}
+            <tr>
+              <td class="name">{{ room.display_name }}</td>
+              <td>
+                {% with assignment=form_assignments|get_item:room.pk %}
+                  {% if assignment %}<strong>{{ assignment.teacher.full_name }}</strong>{% else %}<span class="small muted">None</span>{% endif %}
+                {% endwith %}
+              </td>
+              <td>{% if room.form_code_hash %}<span class="badge badge-info">Set</span>{% else %}<span class="small muted">None</span>{% endif %}</td>
+              <td class="right nowrap">
+                <form method="post" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="assign_form_teacher">
+                  <input type="hidden" name="arm_id" value="{{ room.pk }}">
+                  <select class="input" name="teacher_id" style="min-width:170px;min-height:32px" aria-label="Form teacher for {{ room.display_name }}">
+                    {% for teacher in teachers %}<option value="{{ teacher.pk }}">{{ teacher.full_name }}</option>{% endfor %}
+                  </select>
+                  <button class="btn btn-sm" type="submit">Set</button>
+                </form>
+                <form method="post" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="new_form_code">
+                  <input type="hidden" name="arm_id" value="{{ room.pk }}">
+                  <button class="btn btn-outline btn-sm" type="submit">New class code</button>
+                </form>
+                {% if room.form_code_hash %}
+                  <form method="post" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="clear_form_code">
+                    <input type="hidden" name="arm_id" value="{{ room.pk }}">
+                    <button class="btn btn-ghost btn-sm" type="submit">Clear code</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted" style="padding:10px 14px;margin:0">
+      A form teacher sees every subject result for the class, writes the form teacher's and principal's remarks,
+      and never edits another teacher's scores. The class code lets the teacher claim the class herself on her phone;
+      it is shown once when generated. You can also set the form teacher directly here.
+    </p>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Add class</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="action" value="add_class">
+          {% for field in class_form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+          <button class="btn" type="submit">Add class</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Add class arm</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="action" value="add_arm">
+          {% for field in arm_form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+          <button class="btn" type="submit">Add arm</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

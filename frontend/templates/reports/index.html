@@ -1,0 +1,142 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Report cards · {{ school.name }}{% endblock %}
+{% block page_title %}Report cards{% endblock %}
+{% block crumbs %}Results · Report cards{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Report cards</h1>
+    <p>Preview, print and download official report cards. Only results published for the term appear here, and every download is recorded in the activity log.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/reports/remarks/">{% icon "edit" %} Remarks &amp; attendance</a>
+    <a class="btn btn-ghost" href="/grading/">{% icon "grading" %} Grading scale</a>
+  </div>
+</div>
+
+<form class="card card-pad mb-2 search-form" method="get" action="/reports/">
+  <div class="field">
+    <label>Session</label>
+    <select class="input" name="term">
+      {% for t in terms %}
+        <option value="{{ t.pk }}" {% if term and term.pk == t.pk %}selected{% endif %}>{{ t.name }} — {{ t.session.name }}</option>
+      {% empty %}
+        <option value="">No terms yet</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label>Class</label>
+    <select class="input" name="classroom">
+      <option value="">All classes</option>
+      {% for room in classrooms %}
+        <option value="{{ room.pk }}" {% if selected and selected.pk == room.pk %}selected{% endif %}>{{ room.display_name }} ({{ room.published }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-navy" type="submit">Show</button>
+  {% if selected %}
+    <a class="btn btn-ghost" href="/reports/?term={{ term.pk }}">Clear class</a>
+  {% endif %}
+</form>
+
+<div class="grid grid-4 mb-2">
+  <div class="card kpi"><span class="kpi-label">Published this term</span><span class="kpi-value">{{ total_published }}</span></div>
+  <div class="card kpi"><span class="kpi-label">Classes</span><span class="kpi-value">{{ classrooms|length }}</span></div>
+  <div class="card kpi ok"><span class="kpi-label">Selected class cards</span><span class="kpi-value">{{ summaries|length }}</span></div>
+  <div class="card kpi {% if incomplete_published %}warn-kpi{% endif %}"><span class="kpi-label">Incomplete in selection</span><span class="kpi-value">{{ incomplete_published }}</span></div>
+</div>
+
+{% if not term %}
+  <div class="alert alert-warn">No academic terms exist yet. Create a session and term first.</div>
+{% elif not selected %}
+  <div class="card">
+    <div class="card-head"><h2>Choose a class</h2><span class="muted small">Only published results are listed</span></div>
+    {% if classrooms %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Class</th><th>Published report cards</th><th></th></tr></thead>
+          <tbody>
+            {% for room in classrooms %}
+              <tr>
+                <td class="name">{{ room.display_name }}</td>
+                <td>
+                  {% if room.published %}<span class="badge badge-approved">{{ room.published }} ready</span>
+                  {% else %}<span class="badge badge-draft">Not published</span>{% endif %}
+                </td>
+                <td class="right nowrap">
+                  {% if room.published %}
+                    <a class="btn btn-outline btn-sm" href="/reports/?term={{ term.pk }}&classroom={{ room.pk }}">Open</a>
+                  {% else %}
+                    <a class="btn btn-ghost btn-sm" href="/results/?term={{ term.pk }}&classroom={{ room.pk }}">Review results</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><p>No active classes yet.</p></div>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="card card-pad mb-2">
+    <div class="flex flex-wrap" style="justify-content:space-between">
+      <div>
+        <h2 style="margin:0 0 4px">{{ selected.display_name }} · {{ term.name }} {{ term.session.name }}</h2>
+        <p class="small muted" style="margin:0">
+          {{ summaries|length }} published report card{{ summaries|length|pluralize }}.
+          {% if not summaries %}Publish this term's results first in <a href="/results/?term={{ term.pk }}&classroom={{ selected.pk }}">result review</a>.{% endif %}
+        </p>
+      </div>
+      {% if summaries %}
+        <div class="btn-row">
+          <a class="btn btn-outline" href="/reports/remarks/?term={{ term.pk }}&classroom={{ selected.pk }}">{% icon "edit" %} Remarks</a>
+          <a class="btn btn-navy" href="/reports/class/{{ selected.pk }}/pdf/?term={{ term.pk }}">{% icon "download" %} Download all (ZIP)</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if summaries %}
+    <div class="card">
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr><th>Pos.</th><th>Student</th><th>Student ID</th><th>Subjects</th><th>Average</th><th>Attendance</th><th>Remarks</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for summary in summaries %}
+              <tr>
+                <td class="nowrap muted">{{ summary.position|default:"—" }}</td>
+                <td class="name">{{ summary.student.formal_name }}</td>
+                <td class="mono small">{{ summary.student.student_id }}</td>
+                <td class="nowrap">
+                  {{ summary.subjects_complete }}/{{ summary.subjects_offered }}
+                  {% if summary.subjects_complete < summary.subjects_offered %}<span class="badge badge-review">Incomplete</span>{% endif %}
+                </td>
+                <td class="nowrap">{{ summary.average|floatformat:2|default:"—" }}</td>
+                <td class="nowrap small muted">{% if summary.attendance_total %}{{ summary.attendance_present }}/{{ summary.attendance_total }}{% else %}—{% endif %}</td>
+                <td class="small muted nowrap">
+                  {% if summary.class_teacher_remark or summary.principal_remark %}Entered{% else %}—{% endif %}
+                </td>
+                <td class="right nowrap">
+                  <a class="btn btn-outline btn-sm" href="/reports/{{ summary.pk }}/">Preview</a>
+                  <a class="btn btn-ghost btn-sm" href="/reports/{{ summary.pk }}/pdf/">PDF</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="card"><div class="empty">
+      <h3>No published report cards for this class</h3>
+      <p class="muted">Results must be approved and published before report cards become available.</p>
+      <a class="btn btn-navy" href="/results/?term={{ term.pk }}&classroom={{ selected.pk }}">Go to result review</a>
+    </div></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

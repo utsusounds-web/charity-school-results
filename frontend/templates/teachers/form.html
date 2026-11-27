@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ title }} · {{ school.name }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block crumbs %}Teachers · {{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ title }}</h1><p>{% if teacher %}Update details or allocations for {{ teacher.full_name }}.{% else %}Create the login the teacher will use on their phone.{% endif %}</p></div>
+  <div class="btn-row">
+    {% if teacher %}<a class="btn btn-outline" href="/teachers/{{ teacher.pk }}/password/">Reset password</a>{% endif %}
+    <a class="btn btn-outline" href="/academics/assignments/">{% icon "user" %} Allocations</a>
+    <a class="btn btn-outline" href="/teachers/">{% icon "arrow-left" %} Back</a>
+  </div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); align-items:start">
+  <form method="post" enctype="multipart/form-data" class="card card-pad" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger mb-2">{{ form.non_field_errors.0 }}</div>{% endif %}
+    <div class="form-grid">
+      {% for field in form %}
+        <div class="field {% if field.name == 'photo' %}full{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="form-actions">
+      <button class="btn" type="submit">{% icon "check" %} Save teacher</button>
+      <a class="btn btn-outline" href="/teachers/">Cancel</a>
+    </div>
+  </form>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>What the teacher sees</h2></div>
+      <div class="card-body">
+        <p class="small muted">After signing in at <span class="code">/m/</span>, the teacher sees only the classes and subjects allocated to them.</p>
+        <ol class="small muted" style="padding-left:18px">
+          <li>Open the connection QR code from the dashboard.</li>
+          <li>Join the school Wi-Fi.</li>
+          <li>Enter the username and password.</li>
+          <li>Choose class → subject → assessment and enter scores once.</li>
+        </ol>
+        <a class="btn btn-outline btn-sm" href="/connect/">View connection instructions</a>
+      </div>
+    </div>
+    {% if teacher %}
+    <div class="card">
+      <div class="card-head"><h2>Allocations</h2><a class="small" href="/academics/assignments/">Manage</a></div>
+      <div class="card-body">
+        {% if assignments %}
+          <ul class="list-plain">
+            {% for item in assignments %}
+              <li><div><strong>{{ item.subject.name }}</strong><div class="small muted">{{ item.classroom.display_name }} · {{ item.session.name }}</div></div></li>
+            {% endfor %}
+          </ul>
+        {% else %}<p class="small muted mb-0">No classes or subjects allocated yet.</p>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

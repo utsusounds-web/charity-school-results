@@ -1,0 +1,14 @@
+{% extends "mobile/base.html" %}
+{% block title %}Offline · {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mobile-card" style="margin-top:24px">
+    <div class="empty">
+      <h3>You are offline</h3>
+      <p>This page has not been opened on this phone yet, so there is no saved copy. Pages you have already opened still open from this phone, and anything you type there is kept on the phone and synced automatically when the school server is reachable again.</p>
+      <button type="button" class="btn" onclick="location.reload()">Try again</button>
+      <p class="small muted" style="margin-top:14px">If the server is running, check that this phone is on the school Wi-Fi. If the server is down, your unsynced work is safe on this phone — wait for the school administrator, then open the app and let it sync before clearing anything.</p>
+      <p class="small muted">Your sheets: <a href="/m/">open the teacher portal</a></p>
+    </div>
+  </div>
+{% endblock %}
+{% block bottom_nav %}{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Remarks &amp; attendance · {{ school.name }}{% endblock %}
+{% block page_title %}Remarks &amp; attendance{% endblock %}
+{% block crumbs %}Report cards · Remarks{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Remarks &amp; attendance</h1>
+    <p>Class teachers write the term remark; only administrators can write the principal's remark. Comments must remain respectful — insulting wording is rejected.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-ghost" href="/reports/{% if term %}?term={{ term.pk }}{% endif %}{% if classroom %}&classroom={{ classroom.pk }}{% endif %}">Back to report cards</a>
+  </div>
+</div>
+
+<form class="card card-pad mb-2 search-form" method="get" action="/reports/remarks/">
+  <div class="field">
+    <label>Term</label>
+    <select class="input" name="term">
+      {% for t in terms %}
+        <option value="{{ t.pk }}" {% if term and term.pk == t.pk %}selected{% endif %}>{{ t.name }} — {{ t.session.name }}</option>
+      {% empty %}
+        <option value="">No terms yet</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label>Class</label>
+    <select class="input" name="classroom">
+      <option value="">Choose a class</option>
+      {% for room in classrooms %}
+        <option value="{{ room.pk }}" {% if classroom and classroom.pk == room.pk %}selected{% endif %}>{{ room.display_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-navy" type="submit">Show students</button>
+</form>
+
+{% if summaries %}
+<form method="post" action="/reports/remarks/">
+  {% csrf_token %}
+  <input type="hidden" name="term" value="{{ term.pk }}">
+  <input type="hidden" name="classroom" value="{{ classroom.pk }}">
+  <div class="card mb-2">
+    <div class="card-head">
+      <div>
+        <h2 style="margin:0">{{ classroom.display_name }} · {{ term.name }} {{ term.session.name }}</h2>
+        <span class="muted small">{{ summaries|length }} student{{ summaries|length|pluralize }}</span>
+      </div>
+      <button class="btn btn-navy" type="submit">{% icon "check" %} Save remarks</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data remarks-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Status</th>
+            <th>Present / total</th>
+            <th style="min-width:280px">Class teacher's remark</th>
+            {% if is_admin %}<th style="min-width:280px">Principal's remark</th>{% else %}<th>Principal's remark</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for summary in summaries %}
+            <tr>
+              <td class="name">
+                {{ summary.student.formal_name }}
+                <div class="small muted mono">{{ summary.student.student_id }}</div>
+              </td>
+              <td><span class="badge {{ summary.status|badge_class }}">{{ summary.get_status_display }}</span></td>
+              <td class="nowrap">
+                <input class="input att-input" type="number" min="0" max="400" name="present_{{ summary.pk }}" value="{{ summary.attendance_present }}" aria-label="Days present for {{ summary.student.formal_name }}">
+                <span class="muted">/</span>
+                <input class="input att-input" type="number" min="0" max="400" name="total_{{ summary.pk }}" value="{{ summary.attendance_total }}" aria-label="Total school days for {{ summary.student.formal_name }}">
+              </td>
+              <td>
+                <textarea class="input" name="class_remark_{{ summary.pk }}" rows="2" maxlength="600"
+                          placeholder="Encouraging comment about progress and conduct">{{ summary.class_teacher_remark }}</textarea>
+              </td>
+              <td>
+                {% if is_admin %}
+                  <textarea class="input" name="principal_remark_{{ summary.pk }}" rows="2" maxlength="600"
+                            placeholder="Principal's comment">{{ summary.principal_remark }}</textarea>
+                {% else %}
+                  <span class="small muted">{{ summary.principal_remark|default:"—" }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-pad right">
+      <button class="btn btn-navy" type="submit">{% icon "check" %} Save remarks</button>
+    </div>
+  </div>
+</form>
+{% elif term and not classroom %}
+  <div class="alert alert-info">Choose a class to edit remarks and attendance.</div>
+{% elif term and classroom %}
+  <div class="card"><div class="empty">
+    <h3>No result summaries for this class yet</h3>
+    <p class="muted">Generate score sheets and compute results before writing remarks.</p>
+  </div></div>
+{% else %}
+  <div class="alert alert-warn">No academic terms exist yet. Create a session and term first.</div>
+{% endif %}
+{% endblock %}

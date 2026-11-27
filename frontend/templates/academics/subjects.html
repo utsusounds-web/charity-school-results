@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Subjects · {{ school.name }}{% endblock %}
+{% block page_title %}Subjects{% endblock %}
+{% block crumbs %}Academics · Subjects{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Subjects offered</h1><p>Add subjects to the school, then attach each subject to the class arms that offer it.</p></div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); align-items:start">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Subjects</h2></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Subject</th><th>Code</th><th>Classes</th><th>Teachers</th><th></th></tr></thead>
+          <tbody>
+            {% for subject in subjects %}
+              <tr>
+                <td class="name">{{ subject.name }}</td>
+                <td class="tabular">{{ subject.code }}</td>
+                <td class="tabular">{{ subject.class_count }}</td>
+                <td class="tabular">{{ subject.teacher_count }}</td>
+                <td class="right"><a class="btn btn-ghost btn-sm" href="?edit_subject={{ subject.pk }}">Edit</a></td>
+              </tr>
+            {% empty %}<tr><td colspan="5"><div class="empty"><p>Add the first subject.</p></div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Class subject allocation</h2><span class="small muted">{{ links|length }} allocation(s)</span></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Class arm</th><th>Subject</th><th></th></tr></thead>
+          <tbody>
+            {% for link in links %}
+              <tr>
+                <td>{{ link.classroom.display_name }}</td>
+                <td class="name">{{ link.subject.name }}</td>
+                <td class="right"><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="remove_link"><input type="hidden" name="link_id" value="{{ link.pk }}"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form></td>
+              </tr>
+            {% empty %}<tr><td colspan="3"><div class="empty"><p>No subjects attached to classes yet.</p></div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>{% if request.GET.edit_subject %}Edit subject{% else %}Add subject{% endif %}</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="{% if request.GET.edit_subject %}edit_subject{% else %}add_subject{% endif %}">
+          {% if request.GET.edit_subject %}<input type="hidden" name="subject_id" value="{{ request.GET.edit_subject }}">{% endif %}
+          {% for field in subject_form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+          <button class="btn" type="submit">Save subject</button>
+          {% if request.GET.edit_subject %}<a class="btn btn-outline" href="/academics/subjects/">Cancel</a>{% endif %}
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Attach subject to a class</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="action" value="add_link">
+          {% for field in link_form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+          <button class="btn" type="submit">Add to class</button>
+        </form>
+        <p class="small muted mt-2 mb-0">A teacher can only be allocated a subject if it is attached to that class arm.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

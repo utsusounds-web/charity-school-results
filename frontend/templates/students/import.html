@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Import students · {{ school.name }}{% endblock %}
+{% block page_title %}Import students{% endblock %}
+{% block crumbs %}Students · Excel import{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Import students from Excel</h1><p>Download the template, fill it in, then upload it. Nothing is saved until you confirm the preview.</p></div>
+  <a class="btn btn-outline" href="/students/">{% icon "arrow-left" %} Back</a>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2>1. Download the template</h2></div>
+    <div class="card-body">
+      <p>The template already shows the exact column names. Do not rename the headers.</p>
+      <a class="btn btn-outline" href="/students/import/template/">{% icon "download" %} Download Excel template</a>
+      <div class="alert alert-info mt-2">
+        Class names must match an existing class arm exactly — for example <span class="code">JSS 1A</span>. Create classes first if needed.
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>2. Upload the completed file</h2></div>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="field">
+          <label for="file">Excel file (.xlsx)</label>
+          <input class="input" type="file" name="file" id="file" accept=".xlsx,.xlsm" required>
+        </div>
+        <button class="btn" type="submit">{% icon "upload" %} Upload and preview</button>
+      </form>
+    </div>
+  </div>
+</div>
+<div class="card card-pad mt-2">
+  <h3>How duplicates are handled</h3>
+  <p class="small muted mb-0">Rows whose admission number already exists are skipped and reported. Existing student records are never overwritten by an import.</p>
+</div>
+{% endblock %}

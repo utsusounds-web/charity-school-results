@@ -1,0 +1,124 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Help &amp; guide · {{ school.name }}{% endblock %}
+{% block page_title %}Help &amp; guide{% endblock %}
+{% block crumbs %}System · Help{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>How {{ app_name }} works</h1>
+    <p>A short, practical guide. Nothing here needs the internet.</p>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-outline" type="button" id="restart-tour">{% icon "help" %} Replay the tour</button>
+    <a class="btn btn-outline" href="/connect/">{% icon "connect" %} Teacher connection</a>
+  </div>
+</div>
+
+<div class="help-layout">
+  <nav class="card card-pad help-nav">
+    <a href="#start">Getting started</a>
+    <a href="#students">Students</a>
+    <a href="#teachers">Teachers</a>
+    <a href="#allocate">Class, subject and record sheet</a>
+    <a href="#scores">Entering scores</a>
+    <a href="#review">Review, approve, publish</a>
+    <a href="#reports">Report cards</a>
+    <a href="#backup">Backup and recovery</a>
+    <a href="#phones">Phones and certificates</a>
+    <a href="#security">Keeping data safe</a>
+  </nav>
+
+  <div class="stack">
+    <section class="card card-pad" id="start">
+      <h2><span class="step-dot">1</span> Getting started, in order</h2>
+      <ol class="help-list">
+        <li><strong>School profile.</strong> <a href="/settings/">Settings</a> holds the name, address, motto and logo used on report cards. Add several logos and switch between them whenever you like.</li>
+        <li><strong>Session and term.</strong> <a href="/academics/sessions/">Sessions &amp; terms</a> must have exactly one active session and one active term. Scores belong to a term; nothing can be entered without one.</li>
+        <li><strong>Classes and subjects.</strong> Under <a href="/academics/classes/">Classes &amp; arms</a> create the arms (JSS 1A, JSS 1B…). Under <a href="/academics/subjects/">Subjects</a> create subjects and attach each subject to every class that offers it.</li>
+        <li><strong>Students.</strong> Use <a href="/students/add-many/">Add many students</a> for a whole class in one page, or import an Excel sheet. IDs are generated automatically.</li>
+        <li><strong>Teachers.</strong> Use <a href="/teachers/add-many/">Add many teachers</a>. Temporary passwords appear once — print or download them and hand them out privately. Or turn on teacher sign-up under <a href="/settings/#signup">Settings → Teacher sign-up</a> and give staff the one-time school code.</li>
+        <li><strong>Allocate.</strong> In <a href="/academics/assignments/">Teacher allocations</a> give each teacher a class and subject, or let the teacher tick everything she teaches on one screen at <span class="code">/m/setup/</span>. A record sheet is created for every tick immediately.</li>
+        <li><strong>Form teachers.</strong> On <a href="/academics/classes/">Classes &amp; arms</a>, set the form teacher of each arm or press <em>New class code</em> and give it to the teacher. She then sees a class folder containing every subject's results and writes only the attendance and the two remarks.</li>
+      </ol>
+    </section>
+
+    <section class="card card-pad" id="students">
+      <h2><span class="step-dot">2</span> Students</h2>
+      <p><strong>One at a time:</strong> <a href="/students/add/">Register student</a>. Use this for a mid-term admission.</p>
+      <p><strong>A whole class:</strong> <a href="/students/add-many/">Add many students</a>. Choose the class once, type one line per student, add more lines as needed. Valid rows are saved; bad rows are listed and skipped so you can fix and resubmit them.</p>
+      <p><strong>From a file:</strong> <a href="/students/import/">Import Excel</a> shows a preview and skips duplicates instead of overwriting them. Download the template first.</p>
+      <p><strong>Promotion:</strong> <a href="/students/promote/">Promote a class</a> keeps every old result and records the history. Never delete students to "clean up" — mark them transferred or withdrawn instead.</p>
+    </section>
+
+    <section class="card card-pad" id="teachers">
+      <h2><span class="step-dot">3</span> Teachers</h2>
+      <p><a href="/teachers/add-many/">Add many teachers</a> creates a username (<span class="code">ada.okafor</span>) and a temporary password for each person. The password is displayed once; the database stores only a salted hash.</p>
+      <p>A teacher who forgets a password can be reset individually from the <a href="/teachers/">teacher list</a>. Disable a teacher's account by unticking <em>Active</em> on their record — their history stays intact.</p>
+    </section>
+
+    <section class="card card-pad" id="allocate">
+      <h2><span class="step-dot">4</span> Class, subject and the record sheet</h2>
+      <p>One class and subject has exactly one teacher per session. When the allocation is made — by an administrator or by the teacher on their phone — the system creates that teacher's score sheet for the active term straight away.</p>
+      <ul class="help-list">
+        <li><strong>On the phone:</strong> the teacher opens <strong>My classes</strong>, picks the class and subject, and lands on the sheet.</li>
+        <li><strong>On paper:</strong> the same sheet can be printed from its page with <strong>Print record sheet</strong>. It lists every student and every assessment column, with scores already entered pre-filled.</li>
+        <li><strong>If a subject is missing,</strong> add it to the class under <a href="/academics/subjects/">Subjects</a> first.</li>
+      </ul>
+      <p class="small muted">An allocation that already has score sheets cannot be removed, because that would hide entered scores. If a teacher must change mid-term, take a backup and contact Storytellers Nigeria before making changes.</p>
+    </section>
+
+    <section class="card card-pad" id="scores">
+      <h2><span class="step-dot">5</span> Entering scores</h2>
+      <p>Teachers sign in at <span class="code">/m/</span> on a phone. Every box saves to the server and shows a green tick only after the server confirms it. If the phone loses Wi-Fi, entries queue on the phone and sync when it returns — nothing typed is thrown away.</p>
+      <p>A blank is missing, never zero. Use the <em>Excused / N/A</em> switch for a student who did not sit an assessment. Two people editing the same cell cannot silently overwrite each other; the second save is reported as a conflict.</p>
+      <p>Assessment columns and their maximum marks live in <a href="/assessments/">Assessments</a>. Change them before scores are entered, not after.</p>
+    </section>
+
+    <section class="card card-pad" id="review">
+      <h2><span class="step-dot">6</span> Review, approve, publish</h2>
+      <p>A sheet moves Draft → Submitted → Under review → Approved → Published → Locked. The examination officer can return a sheet with a written reason; the teacher is then allowed to correct it, and every action is kept in the history.</p>
+      <p>Publishing makes report cards official for the term. After publishing, sheets are locked by default.</p>
+    </section>
+
+    <section class="card card-pad" id="reports">
+      <h2><span class="step-dot">7</span> Report cards</h2>
+      <p>Only published results can be downloaded. Open <a href="/reports/">Report cards</a>, choose the term and class, then download a single PDF or the whole class as a ZIP. Remarks can be added in bulk from the same area.</p>
+      <p>Whether class position and attendance are printed is controlled in <a href="/settings/">Settings</a>.</p>
+    </section>
+
+    <section class="card card-pad" id="backup">
+      <h2><span class="step-dot">8</span> Backup and recovery</h2>
+      <p><a href="/backups/">Backup &amp; recovery</a> writes a verified ZIP (database dump, school files and a checksum file) and keeps the most recent copies. A daily backup runs automatically at 8:00 pm.</p>
+      <p>Restoring always makes a safety backup of the current data first. Keep a copy of the backup folder on a removable drive — a backup on the same computer does not survive a theft or a failed disk.</p>
+    </section>
+
+    <section class="card card-pad" id="phones">
+      <h2><span class="step-dot">9</span> Phones and certificates</h2>
+      <p><a href="/connect/">LAN &amp; QR code</a> shows the address and a QR code. The QR code only opens the portal — it cannot install the school's security certificate. If a phone warns that the connection is not private, follow the certificate steps on that page once per phone.</p>
+    </section>
+
+    <section class="card card-pad" id="security">
+      <h2><span class="step-dot">10</span> Keeping data safe</h2>
+      <ul class="help-list">
+        <li>Every person has their own login. Never share the administrator account.</li>
+        <li>The database listens on the server computer only; teacher phones reach the portal, never PostgreSQL.</li>
+        <li>Sign out on shared phones. Clearing the browser removes unsent drafts.</li>
+        <li>The activity log records sign-ins, edits, approvals and restores. Use it when a score looks wrong.</li>
+        <li>If the server computer is lost or stolen, change passwords after restoring on a new machine.</li>
+      </ul>
+    </section>
+
+    <div class="alert alert-info">
+      Teachers have the same guide inside the phone portal under <strong>Help</strong>. The administrator guide and troubleshooting notes are in the <span class="code">documentation</span> folder next to the program.
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('restart-tour').addEventListener('click', function () {
+  try { localStorage.removeItem('cs-tour-v1'); } catch (error) {}
+  window.location.href = '/';
+});
+</script>
+{% endblock %}

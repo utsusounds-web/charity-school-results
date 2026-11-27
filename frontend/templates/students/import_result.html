@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Import complete · {{ school.name }}{% endblock %}
+{% block page_title %}Import complete{% endblock %}
+{% block crumbs %}Students · Import result{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ created|length }} student(s) imported</h1><p>{{ skipped|length }} row(s) were skipped. The reasons are listed below.</p></div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="/students/import/">Import another file</a>
+    <a class="btn" href="/students/">{% icon "students" %} View students</a>
+  </div>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Created</h2></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Name</th><th>Student ID</th><th>Class</th></tr></thead>
+        <tbody>
+          {% for student in created %}
+            <tr><td><a href="/students/{{ student.pk }}/">{{ student.full_name }}</a></td><td class="tabular">{{ student.student_id }}</td><td>{{ student.classroom.display_name|default:"—" }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="muted">None</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Skipped</h2></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Row</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for row, reason in skipped %}
+            <tr><td class="tabular">#{{ row }}</td><td class="small">{{ reason }}</td></tr>
+          {% empty %}<tr><td colspan="2" class="muted">None</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
