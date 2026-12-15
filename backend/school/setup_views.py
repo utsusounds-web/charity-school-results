@@ -10,7 +10,7 @@ from academics.models import AcademicSession, Term
 from assessments.models import AssessmentCategory, starter_categories
 from audit.services import log
 
-from .cherith_profile import apply_school_profile
+from .cherith_profile import SCHOOL_PROFILE, apply_school_profile
 from .forms import SetupForm
 from .models import GradeScale, SchoolSettings, seed_grade_scale
 
@@ -29,6 +29,8 @@ def setup_wizard(request):
         data = form.cleaned_data
         with transaction.atomic():
             school = form.save(commit=False)
+            if not school.final_score_max:
+                school.final_score_max = 100
             school.is_configured = True
             school.configured_at = timezone.now()
             school.next_term_begins = data.get("next_term_begins")
@@ -71,21 +73,24 @@ def setup_wizard(request):
 
             if not GradeScale.objects.filter(is_default=True).exists():
                 seed_grade_scale(mode=data["grading_preset"])
-            if data.get("load_starter_assessments"):
-                for item in starter_categories():
-                    AssessmentCategory.objects.get_or_create(
-                        name=item["name"],
-                        school_class=None,
-                        subject=None,
-                        defaults={
-                            "max_score": item["max_score"],
-                            "sort_order": item["sort_order"],
-                            "is_compulsory": item.get("is_compulsory", True),
-                        },
-                    )
+            # Customized build: assessment components are set up
+            # automatically and remain editable in the admin panel.
+            for item in starter_categories():
+                AssessmentCategory.objects.get_or_create(
+                    name=item["name"],
+                    school_class=None,
+                    subject=None,
+                    defaults={
+                        "max_score": item["max_score"],
+                        "sort_order": item["sort_order"],
+                        "is_compulsory": item.get("is_compulsory", True),
+                    },
+                )
             log(admin, "school.configured", obj=school, detail={"admin": admin.username})
         login(request, admin)
         messages.success(request, "Setup complete. Your school server is ready.")
         return redirect("/")
 
-    return render(request, "setup.html", {"form": form, "school": school})
+    return render(
+        request, "setup.html", {"form": form, "school": school, "profile": SCHOOL_PROFILE}
+    )

@@ -12,7 +12,7 @@
   <div class="setup-head">
     <div class="mark">{{ app_mark }}</div>
     <h1>Set up your school</h1>
-    <p class="muted">{{ app_name }}. This runs once: enter the school details, create the administrator account, and the server is ready for teachers.</p>
+    <p class="muted">{{ app_name }}. This runs once: the school’s details and crest are already set from its website — just confirm the session dates and create the administrator account.</p>
   </div>
 
   {% if form.errors %}
@@ -22,50 +22,22 @@
   <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     <div class="card card-pad setup-section">
-      <h3><span class="step-dot">1</span> School identity</h3>
-      <div class="form-grid">
-        <div class="field full">
-          <label for="{{ form.name.id_for_label }}">School name *</label>
-          {{ form.name }}
-          {{ form.name.errors }}
-        </div>
-        <div class="field full">
-          <label for="{{ form.address.id_for_label }}">School address *</label>
-          {{ form.address }}
-          {{ form.address.errors }}
-        </div>
-        <div class="field">
-          <label for="{{ form.phone.id_for_label }}">Phone (optional)</label>
-          {{ form.phone }}
-        </div>
-        <div class="field">
-          <label for="{{ form.email.id_for_label }}">Email (optional)</label>
-          {{ form.email }}
-        </div>
-        <div class="field">
-          <label for="{{ form.motto.id_for_label }}">Motto (optional)</label>
-          {{ form.motto }}
-        </div>
-        <div class="field">
-          <label for="{{ form.logo.id_for_label }}">School logo</label>
-          {{ form.logo }}
-          <div class="help">{% if school.logo %}The school crest from the website is already loaded. Upload a file here only to replace it.{% else %}PNG or JPG. Used on report cards.{% endif %}</div>
-        </div>
-        <div class="field">
-          <label for="{{ form.principal_name.id_for_label }}">Principal's name</label>
-          {{ form.principal_name }}
-          <div class="help">Printed on report cards above the signature line.</div>
-        </div>
-        <div class="field">
-          <label for="{{ form.final_score_max.id_for_label }}">Final score maximum</label>
-          {{ form.final_score_max }}
-          <div class="help">Usually 100. Scores are normalized to this scale.</div>
+      <h3><span class="step-dot">1</span> {{ profile.name }} — already set up</h3>
+      <div class="flex" style="gap:16px;align-items:flex-start;flex-wrap:wrap">
+        <img src="{% static 'img/cherith-logo.png' %}" alt="{{ profile.name }} crest" style="width:104px;height:104px;object-fit:contain;flex:0 0 auto">
+        <div style="flex:1 1 260px">
+          <p style="margin:0 0 4px"><strong>{{ profile.name }}</strong> — “{{ profile.motto }}”</p>
+          <p class="small muted" style="margin:0 0 4px">{{ profile.address }}<br>
+          {{ profile.phone }} · {{ profile.email }}</p>
+          <p class="small muted" style="margin:0">Principal: {{ profile.principal_name }}</p>
         </div>
       </div>
+      <p class="help" style="margin-top:10px">These details and the school crest come from the school’s website and are already in place — there is nothing to type here. You can change any of them later under Settings.</p>
     </div>
 
     <div class="card card-pad setup-section">
-      <h3><span class="step-dot">2</span> Academic session</h3>
+      <h3><span class="step-dot">2</span> Session and term</h3>
+      <p class="small muted">Only the basic dates are needed here.</p>
       <div class="form-grid">
         <div class="field">
           <label for="{{ form.session_name.id_for_label }}">Session name *</label>
@@ -100,16 +72,8 @@
           <label for="{{ form.next_term_begins.id_for_label }}">Next term begins (optional)</label>
           {{ form.next_term_begins }}
         </div>
-        <div class="field">
-          <label for="{{ form.grading_preset.id_for_label }}">Grading scale *</label>
-          {{ form.grading_preset }}
-          <div class="help">Fully editable later under Grading scale.</div>
-        </div>
-        <div class="field full">
-          <label class="checkbox-row">{{ form.load_starter_assessments }} {{ form.load_starter_assessments.label }}</label>
-          <div class="help">{{ form.load_starter_assessments.help_text }}</div>
-        </div>
       </div>
+      <p class="help">Classes (Nursery 1 to SS 3), the school grading scale and assessment components are already set up from the school’s website. You can adjust them later in the admin panel.</p>
     </div>
 
     <div class="card card-pad setup-section">

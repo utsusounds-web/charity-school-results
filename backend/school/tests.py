@@ -1101,11 +1101,50 @@ class CherithProfileTests(TestCase):
         self.assertEqual(result["classes_created"], 0)
         self.assertEqual(SchoolClass.objects.count(), 14)
 
-    def test_setup_page_is_prefilled_from_the_profile(self):
+    def test_setup_page_shows_the_profile_already_set_up(self):
         response = self.client.get("/setup/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'value="CHERITh Schools"')
+        self.assertContains(response, "already set up")
+        self.assertContains(response, "CHERITh Schools")
         self.assertContains(response, "Catch Them Young")
         self.assertContains(response, "Mrs Chinelu Adeleke")
         self.assertContains(response, "09167266159")
-        self.assertContains(response, "already loaded")
+        self.assertContains(response, "/static/img/cherith-logo.png")
+        # The school is never asked to re-enter its own identity.
+        self.assertNotContains(response, 'id="id_name"')
+        self.assertNotContains(response, 'id="id_address"')
+        self.assertNotContains(response, 'id="id_phone"')
+
+    def test_minimal_setup_post_only_needs_dates_and_admin(self):
+        response = self.client.post(
+            "/setup/",
+            {
+                "session_name": "2026/2027",
+                "term_number": "1",
+                "session_start": "2026-09-01",
+                "session_end": "2027-07-31",
+                "term_start": "2026-09-01",
+                "term_end": "2026-12-15",
+                "next_term_begins": "2027-01-11",
+                "admin_first_name": "Ada",
+                "admin_last_name": "Boss",
+                "admin_username": "boss.test",
+                "admin_password": "Passw0rd123!",
+                "admin_password2": "Passw0rd123!",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/")
+
+        school = SchoolSettings.get()
+        self.assertTrue(school.is_configured)
+        self.assertEqual(school.name, "CHERITh Schools")
+        self.assertEqual(school.motto, "Catch Them Young")
+        self.assertIn("09167266159", school.phone)
+        self.assertTrue(school.logo.name.endswith("cherith-logo.png"))
+        self.assertEqual(SchoolClass.objects.count(), 14)
+        self.assertTrue(User.objects.filter(username="boss.test", is_staff=True).exists())
+        self.assertEqual(
+            set(AssessmentCategory.objects.values_list("name", flat=True)),
+            {"First CA", "Second CA", "Classwork", "Project", "Examination"},
+        )

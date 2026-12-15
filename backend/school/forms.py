@@ -49,6 +49,15 @@ class SetupForm(forms.ModelForm):
         for name, field in self.fields.items():
             if isinstance(field.widget, (forms.TextInput, forms.NumberInput, forms.EmailInput, forms.Textarea, forms.Select)):
                 field.widget.attrs.setdefault("class", "input")
+        # This customized build carries the school's website identity
+        # automatically (see cherith_profile): setup never requires the
+        # school to re-enter its name, contacts, motto, principal or logo.
+        # Blank values are filled from the school profile when setup saves.
+        for field_name in (
+            "name", "address", "phone", "email", "motto", "logo",
+            "final_score_max", "principal_name", "grading_preset",
+        ):
+            self.fields[field_name].required = False
 
     def clean(self):
         cleaned = super().clean()
