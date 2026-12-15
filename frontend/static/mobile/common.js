@@ -1,4 +1,4 @@
-/* CHERITh Schools teacher portal: connection state + IndexedDB write-ahead queue. */
+/* CHERITH SCHOOLS teacher portal: connection state + IndexedDB write-ahead queue. */
 (function () {
   "use strict";
 

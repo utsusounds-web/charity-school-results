@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Create your account · {{ school.name|default:app_name }}</title>
-  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
 </head>
 <body>
 <main style="max-width:480px;margin:0 auto;padding:26px 16px 40px">
   <div class="auth-card">
-    <div class="art-brand" style="margin-bottom:18px"><span class="mark">{{ app_mark }}</span> {{ app_name }}</div>
+    <div class="art-brand" style="margin-bottom:18px"><img class="mark" src="{% static 'img/cherith-logo.png' %}" alt="CHERITH SCHOOLS crest" style="object-fit:cover;background:#fff"> {{ app_name }}</div>
     <h2>Create your teacher account</h2>
     <p class="sub">{{ school.name|default:app_name }}</p>
 

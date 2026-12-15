@@ -1,11 +1,11 @@
-CHERITh Schools 1.2.1 — Before you install
+CHERITH SCHOOLS 1.2.1 — Before you install
 
 This installer sets up an offline school server on this computer. During
 installation it will:
 - install a private PostgreSQL database on 127.0.0.1 port 5544;
 - create Windows services and scheduled tasks;
 - open TCP 443 in Windows Firewall for Private and Domain networks;
-- add a local CHERITh Schools certificate authority to this computer's
+- add a local CHERITH SCHOOLS certificate authority to this computer's
   trusted root store so the administrator's browser can open the school site.
 
 The installer does not create an administrator account with a default password.
@@ -16,7 +16,7 @@ Upgrading from 1.2.0, 1.1.0 or 1.0.0:
   uploaded photos, certificates, backups and configuration;
 - an existing 1.0 installation is upgraded where it is (by default
   C:\Program Files\SchoolResult) and the old SchoolResult.exe is removed; new
-  installations use C:\Program Files\CHERITh Schools;
+  installations use C:\Program Files\CHERITH SCHOOLS;
 - C:\ProgramData\SchoolResult, the PostgreSQL service SchoolResultPostgreSQL,
   the scheduled tasks and the firewall rule keep their original names so the
   existing school data and phone setup continue to work;

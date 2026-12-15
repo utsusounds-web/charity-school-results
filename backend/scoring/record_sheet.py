@@ -95,7 +95,7 @@ def render_record_sheet_pdf(sheet):
         topMargin=PAGE_MARGIN,
         bottomMargin=18 * mm,
         title=f"Record sheet — {sheet.assignment.classroom.display_name} {sheet.assignment.subject.name}",
-        author=school.name or "CHERITh Schools",
+        author=school.name or "CHERITH SCHOOLS",
     )
 
     story = []

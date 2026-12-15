@@ -70,7 +70,7 @@ def provision(pg_bin="", https_port=443, http_port=8000, force=False):
             "host": "127.0.0.1",
             "port": 5544,
         },
-        "pg_bin": pg_bin or str(Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "CHERITh Schools" / "postgres" / "bin"),
+        "pg_bin": pg_bin or str(Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "CHERITH SCHOOLS" / "postgres" / "bin"),
     }
     config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
     restrict(config_path)

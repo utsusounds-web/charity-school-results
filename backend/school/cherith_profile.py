@@ -1,4 +1,4 @@
-"""CHERITh Schools profile, transferred from the school's website.
+"""CHERITH SCHOOLS profile, transferred from the school's website.
 
 The school already has a customized website (the cherith_website project).
 Its confirmed details — identity, contacts, motto, principal, crest,
@@ -25,7 +25,7 @@ from .models import GradeBand, GradeScale, SchoolLogo
 
 # Details as published on the school website (data/site.db settings).
 SCHOOL_PROFILE = {
-    "name": "CHERITh Schools",
+    "name": "CHERITH SCHOOLS",
     "address": "No. 14 Agric Quarters",
     "phone": "09167266159, 08127727467",
     "email": "utsusounds@gmail.com",
@@ -54,11 +54,14 @@ SCHOOL_GRADE_BANDS = [
     ("F", 0, 29.99, "Fail", "0"),
 ]
 
-GRADE_SCALE_NAME = "CHERITh Schools Grading Scale"
+GRADE_SCALE_NAME = "CHERITH SCHOOLS Grading Scale"
 LOGO_FILENAME = "cherith-logo.png"
 # The generic footer shipped in SchoolSettings defaults; the school's own
 # website wording replaces it (a footer the school later edits is kept).
 GENERIC_FOOTER_NOTE = "This report is invalid without the school stamp."
+# Earlier mixed-case spellings of the school name; the school's name is
+# shown in full capital letters.
+OLD_NAME_VARIANTS = {"CHERITh Schools", "Cherith Schools"}
 
 
 def _apply_logo(school):
@@ -69,7 +72,7 @@ def _apply_logo(school):
         # ImageField.upload_to adds the school/logo/ prefix itself.
         school.logo.save(LOGO_FILENAME, ContentFile(source.read_bytes()), save=False)
     if school.logo and not SchoolLogo.objects.filter(image=school.logo.name).exists():
-        SchoolLogo.objects.create(image=school.logo.name, label="CHERITh Schools crest")
+        SchoolLogo.objects.create(image=school.logo.name, label="CHERITH SCHOOLS crest")
 
 
 def _apply_classes():
@@ -86,9 +89,14 @@ def _apply_classes():
 
 
 def _apply_grade_scale():
-    scale, _created = GradeScale.objects.get_or_create(
-        name=GRADE_SCALE_NAME, defaults={"is_default": True}
-    )
+    scale = GradeScale.objects.filter(
+        name__in={GRADE_SCALE_NAME, "CHERITh Schools Grading Scale"}
+    ).first()
+    if scale is None:
+        scale = GradeScale.objects.create(name=GRADE_SCALE_NAME, is_default=True)
+    elif scale.name != GRADE_SCALE_NAME:
+        scale.name = GRADE_SCALE_NAME
+        scale.save(update_fields=["name"])
     if not scale.bands.exists():
         for grade, lower, upper, remark, points in SCHOOL_GRADE_BANDS:
             GradeBand.objects.create(
@@ -107,7 +115,11 @@ def apply_school_profile(school):
     filled = []
     for field, value in SCHOOL_PROFILE.items():
         current = getattr(school, field)
-        if not current or (field == "report_footer_note" and current == GENERIC_FOOTER_NOTE):
+        if (
+            not current
+            or (field == "report_footer_note" and current == GENERIC_FOOTER_NOTE)
+            or (field == "name" and current in OLD_NAME_VARIANTS)
+        ):
             setattr(school, field, value)
             filled.append(field)
     if filled:

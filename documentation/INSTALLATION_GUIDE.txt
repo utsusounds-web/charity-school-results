@@ -1,4 +1,4 @@
-CHERITh Schools — Installation Guide
+CHERITH SCHOOLS — Installation Guide
 Offline School Result Management System
 Version 1.2.1 · Storytellers Nigeria
 
@@ -17,7 +17,7 @@ WHAT YOU NEED
   database); backups and reports grow from there.
 
 WHAT THE INSTALLER DOES
-1. Copies CHERITh Schools to C:\Program Files\CHERITh Schools
+1. Copies CHERITH SCHOOLS to C:\Program Files\CHERITH SCHOOLS
    (an upgrade of 1.0 keeps its existing program folder).
 2. Creates C:\ProgramData\SchoolResult for the database files, uploaded photos,
    generated reports, backups, logs, certificates and runtime files. The folder
@@ -39,7 +39,7 @@ WHAT THE INSTALLER DOES
    health endpoint.
 
 INSTALLING
-1. Copy CHERIThSchools_Setup.exe to the school computer.
+1. Copy CHERITHSCHOOLS_Setup.exe to the school computer.
 2. Right-click the file, choose "Run as administrator", and approve Windows.
    The installer is not signed with a commercial certificate, so Windows
    SmartScreen may show "Windows protected your PC". Choose "More info" then
@@ -76,7 +76,7 @@ NETWORK ADDRESS
   the same network.
 - Give the server computer a fixed IP in the router (DHCP reservation) so the
   fallback address does not change. If the IP changes, regenerate certificates
-  from the control panel or run "CHERIThSchools.exe --make-certs --force".
+  from the control panel or run "CHERITHSCHOOLS.exe --make-certs --force".
 - Do not forward port 443 to the internet. This application is for the school
   LAN only.
 
@@ -94,7 +94,7 @@ administrator page /connect/ contains the download and instructions; the file is
 also at C:\ProgramData\SchoolResult\certs\schoolresult-ca.crt.
 
 UPDATES
-Run a newer CHERIThSchools_Setup.exe over the existing installation. The
+Run a newer CHERITHSCHOOLS_Setup.exe over the existing installation. The
 installer keeps configuration, the database, uploaded files, certificates and
 backups. It stops and restarts tasks, applies new migrations and repeats the
 health check. Updating an older release to 1.2.0 is supported in place: an
@@ -105,7 +105,7 @@ tables without changing existing students, scores or reports.
 Always create a manual backup from the control panel before updating.
 
 UNINSTALLING
-Use Windows Settings → Apps → CHERITh Schools → Uninstall. The
+Use Windows Settings → Apps → CHERITH SCHOOLS → Uninstall. The
 uninstaller asks whether to delete the school data. Choose No to keep students,
 scores, reports, users and backups in C:\ProgramData\SchoolResult for a later
 reinstall. Choose Yes only when the data is no longer needed; that action cannot

@@ -43,7 +43,7 @@ class BaseSchoolTest(TestCase):
         self.settings_override.enable()
 
         school = SchoolSettings.get()
-        school.name = "CHERITh Schools"
+        school.name = "CHERITH SCHOOLS"
         school.address = "12 Unity Road, Enugu"
         school.is_configured = True
         school.save()
@@ -348,7 +348,7 @@ class HelpAndDashboardTests(BaseSchoolTest):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Getting started")
         self.assertContains(response, 'data-tour="setup"')
-        self.assertContains(response, "CHERITh Schools")
+        self.assertContains(response, "CHERITH SCHOOLS")
 
     def test_teacher_phone_portal_help_and_manifest(self):
         self.client.force_login(self.teacher.user)
@@ -357,8 +357,8 @@ class HelpAndDashboardTests(BaseSchoolTest):
 
         manifest = self.client.get("/m/manifest.webmanifest")
         payload = manifest.json()
-        self.assertIn("CHERITh Schools", payload["name"])
-        self.assertEqual(payload["short_name"], "CHERITh")
+        self.assertIn("CHERITH SCHOOLS", payload["name"])
+        self.assertEqual(payload["short_name"], "CHERITH")
 
     def test_connection_page_shows_the_sign_up_state(self):
         self.client.force_login(self.admin)
@@ -1067,7 +1067,7 @@ class CherithProfileTests(TestCase):
         apply_school_profile(school)
         school.refresh_from_db()
 
-        self.assertEqual(school.name, "CHERITh Schools")
+        self.assertEqual(school.name, "CHERITH SCHOOLS")
         self.assertEqual(school.address, "No. 14 Agric Quarters")
         self.assertIn("09167266159", school.phone)
         self.assertEqual(school.email, "utsusounds@gmail.com")
@@ -1095,9 +1095,15 @@ class CherithProfileTests(TestCase):
         self.assertEqual(bands["E"].remark, "Needs improvement")
         self.assertEqual(bands["F"].upper, Decimal("29.99"))
 
-        # Re-applying changes nothing and creates no duplicates.
+        # An older mixed-case spelling is brought to full capitals.
+        school.name = "CHERITh Schools"
+        school.save(update_fields=["name"])
+
+        # Re-applying creates no duplicates.
         result = apply_school_profile(school)
-        self.assertEqual(result["filled"], [])
+        school.refresh_from_db()
+        self.assertEqual(school.name, "CHERITH SCHOOLS")
+        self.assertEqual(result["filled"], ["name"])
         self.assertEqual(result["classes_created"], 0)
         self.assertEqual(SchoolClass.objects.count(), 14)
 
@@ -1105,7 +1111,7 @@ class CherithProfileTests(TestCase):
         response = self.client.get("/setup/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "already set up")
-        self.assertContains(response, "CHERITh Schools")
+        self.assertContains(response, "CHERITH SCHOOLS")
         self.assertContains(response, "Catch Them Young")
         self.assertContains(response, "Mrs Chinelu Adeleke")
         self.assertContains(response, "09167266159")
@@ -1114,6 +1120,10 @@ class CherithProfileTests(TestCase):
         self.assertNotContains(response, 'id="id_name"')
         self.assertNotContains(response, 'id="id_address"')
         self.assertNotContains(response, 'id="id_phone"')
+
+        login = self.client.get("/login/")
+        self.assertContains(login, "/static/img/cherith-logo.png")
+        self.assertContains(login, "CHERITH SCHOOLS")
 
     def test_minimal_setup_post_only_needs_dates_and_admin(self):
         response = self.client.post(
@@ -1138,7 +1148,7 @@ class CherithProfileTests(TestCase):
 
         school = SchoolSettings.get()
         self.assertTrue(school.is_configured)
-        self.assertEqual(school.name, "CHERITh Schools")
+        self.assertEqual(school.name, "CHERITH SCHOOLS")
         self.assertEqual(school.motto, "Catch Them Young")
         self.assertIn("09167266159", school.phone)
         self.assertTrue(school.logo.name.endswith("cherith-logo.png"))

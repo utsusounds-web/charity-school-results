@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b2545">
   <title>{% block title %}{{ school.name|default:app_name }}{% endblock %}</title>
-  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block head %}{% endblock %}
 </head>
@@ -13,7 +13,7 @@
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      {% if school.logo %}<img src="/branding/logo/?v={{ school.updated_at|date:'U' }}" alt="{{ school.name }} logo">{% else %}<div class="mark">{{ app_mark }}</div>{% endif %}
+      {% if school.logo %}<img src="/branding/logo/?v={{ school.updated_at|date:'U' }}" alt="{{ school.name }} logo">{% else %}<img src="{% static 'img/cherith-logo.png' %}" alt="CHERITH SCHOOLS crest">{% endif %}
       <div>
         <strong>{{ school.name|default:app_name }}</strong>
         <span>{% if active_term %}{{ active_term.name }} · {{ active_term.session.name }}{% else %}Offline result system{% endif %}</span>

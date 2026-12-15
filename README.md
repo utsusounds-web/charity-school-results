@@ -1,4 +1,4 @@
-# CHERITh Schools
+# CHERITH SCHOOLS
 
 Offline school result management for Nigerian schools: one Windows server on the
 school LAN, one database, and a mobile teacher portal that works on cheap
@@ -94,7 +94,7 @@ Built by Storytellers Nigeria. Version 1.2.1.
 
 ## What was new in 1.1.0
 
-- Product renamed from SchoolResult to **CHERITh Schools** across the
+- Product renamed from SchoolResult to **CHERITH SCHOOLS** across the
   interface, PDFs, installer, control panel and documentation.
 - Bulk student and teacher entry with validation and Excel templates.
 - Logo gallery with rotation and switching.
@@ -110,10 +110,10 @@ Built by Storytellers Nigeria. Version 1.2.1.
 | Purpose | Path |
 | --- | --- |
 | Source | `C:\Users\EZEKIEL DAWAH\Documents\Qoder\2026-11-17\da3c9515\SchoolResult` |
-| Installed program | `C:\Program Files\CHERITh Schools` (new installs; an upgrade keeps the existing folder) |
+| Installed program | `C:\Program Files\CHERITH SCHOOLS` (new installs; an upgrade keeps the existing folder) |
 | Data, database, backups, logs, certificates | `C:\ProgramData\SchoolResult` |
 | Teacher portal | `https://schoolresult.local/m/` (IP fallback shown in the control panel) |
-| Control panel | Start Menu → CHERITh Schools Control Panel |
+| Control panel | Start Menu → CHERITH SCHOOLS Control Panel |
 
 The data folder and hostname keep the original names on purpose: an upgrade
 reuses the existing database, certificates and phones that are already set up.
@@ -197,13 +197,13 @@ powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 `
   -PostgresRoot "C:\Program Files\PostgreSQL\18"
 ```
 
-This produces `release\CHERIThSchools_Setup.exe`. The Setup bundles the
+This produces `release\CHERITHSCHOOLS_Setup.exe`. The Setup bundles the
 private PostgreSQL runtime; it does not download anything during installation.
 
 Current deliverables in `release\`:
 
-- `CHERIThSchools_Setup.exe` — installer, about 61 MB, unsigned
-- `CHERIThSchools_Source_1.2.1.zip` — backend, frontend, desktop panel,
+- `CHERITHSCHOOLS_Setup.exe` — installer, about 61 MB, unsigned
+- `CHERITHSCHOOLS_Source_1.2.1.zip` — backend, frontend, desktop panel,
   tools, installer scripts, build spec and all guides
 
 Older 1.0.0 files may still be present in `release\` as history.

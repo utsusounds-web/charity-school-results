@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui %}
+{% extends "base.html" %}{% load static ui %}
 {% block title %}School settings · {{ school.name }}{% endblock %}
 {% block page_title %}School settings{% endblock %}
 {% block crumbs %}System · Settings{% endblock %}
@@ -37,7 +37,7 @@
           {% if school.logo %}
             <img src="/branding/logo/?v={{ school.updated_at|date:'U' }}" alt="Current school logo">
           {% else %}
-            <div class="logo-blank">{{ app_mark }}</div>
+            <img class="logo-blank" src="{% static 'img/cherith-logo.png' %}" alt="CHERITH SCHOOLS crest" style="object-fit:contain;background:#fff;padding:6px">
           {% endif %}
           <div class="small muted">
             {% if school.logo %}This logo is on report cards, the sign-in page and the administrator portal.{% else %}No logo yet. Upload one below.{% endif %}

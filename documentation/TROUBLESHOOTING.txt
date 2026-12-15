@@ -1,4 +1,4 @@
-CHERITh Schools — Troubleshooting
+CHERITH SCHOOLS — Troubleshooting
 Version 1.2.1 · Storytellers Nigeria
 
 PHONES CANNOT OPEN THE PAGE
@@ -23,7 +23,7 @@ Download schoolresult-ca.crt from the connection page or copy it from
 C:\ProgramData\SchoolResult\certs and follow the Android or iPhone steps in the
 connection page. A QR code cannot install certificate trust. If the server's IP
 address changed, regenerate the certificate (control panel → restart, or run
-CHERIThSchools.exe --make-certs --force) and install the new CA on the
+CHERITHSCHOOLS.exe --make-certs --force) and install the new CA on the
 phones.
 
 SERVER WILL NOT START
@@ -136,7 +136,7 @@ BACKUP WILL NOT RESTORE
   safety copy remains in the backup folder.
 
 THE SCHOOL COMPUTER WAS REPLACED
-1. Install CHERITh Schools on the new computer.
+1. Install CHERITH SCHOOLS on the new computer.
 2. Copy the backup ZIPs from the old computer to the new backup folder.
 3. Open Backups, verify the chosen file and restore it.
 4. Confirm students, users, scores and report cards, then install the new CA on
@@ -144,7 +144,7 @@ THE SCHOOL COMPUTER WAS REPLACED
    old C:\ProgramData\SchoolResult\certs folder is copied as well.
 
 LOGS AND DATA LOCATIONS
-Program:       C:\Program Files\CHERITh Schools
+Program:       C:\Program Files\CHERITH SCHOOLS
 Configuration: C:\ProgramData\SchoolResult\configuration.json
 Application log: C:\ProgramData\SchoolResult\data\logs\app.log
 Server log:      C:\ProgramData\SchoolResult\data\logs\server.log

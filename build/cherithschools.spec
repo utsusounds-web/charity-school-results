@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller build for the single CHERITh Schools executable.
+"""PyInstaller build for the single CHERITH SCHOOLS executable.
 
 One windowed executable serves as both the desktop control panel and (with
 --server) the background web server, so the installer cannot drift apart.
@@ -93,7 +93,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="CHERIThSchools",
+    name="CHERITHSCHOOLS",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -115,5 +115,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name="CHERIThSchools",
+    name="CHERITHSCHOOLS",
 )

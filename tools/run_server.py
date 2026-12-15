@@ -1,4 +1,4 @@
-"""Production server entry point for CHERITh Schools (waitress + local HTTPS proxy).
+"""Production server entry point for CHERITH SCHOOLS (waitress + local HTTPS proxy).
 
 Also hosts the maintenance modes used by the Windows control panel so the whole
 application can ship as a single frozen runtime: --backup, --restore, --make-certs.
@@ -149,7 +149,7 @@ def maintenance(arguments):
         record = BackupRecord.objects.filter(filename=path.name).first()
         if record is None:
             print(
-                "That file is outside the CHERITh Schools backup folder and is not registered. "
+                "That file is outside the CHERITH SCHOOLS backup folder and is not registered. "
                 "Copy it into the backup folder first."
             )
             return 3
@@ -184,7 +184,7 @@ def main():
         host=bind_host,
         port=port,
         threads=12,
-        ident="CHERIThSchools",
+        ident="CHERITHSCHOOLS",
         url_scheme="https" if use_https else "http",
         channel_timeout=180,
         asyncore_use_poll=True,
@@ -192,7 +192,7 @@ def main():
     )
     worker = threading.Thread(target=server.run, name="waitress", daemon=True)
     worker.start()
-    logger.info("CHERITh Schools %s HTTP on %s:%s (https=%s)", settings.APP_VERSION, bind_host, port, use_https)
+    logger.info("CHERITH SCHOOLS %s HTTP on %s:%s (https=%s)", settings.APP_VERSION, bind_host, port, use_https)
     try:
         if use_https:
             serve_tls(
