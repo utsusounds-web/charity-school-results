@@ -61,7 +61,7 @@ LOGO_FILENAME = "cherith-logo.png"
 GENERIC_FOOTER_NOTE = "This report is invalid without the school stamp."
 # Earlier mixed-case spellings of the school name; the school's name is
 # shown in full capital letters.
-OLD_NAME_VARIANTS = {"CHERITh Schools", "Cherith Schools"}
+OLD_NAME_VARIANTS = {"CHERITh Schools", "Cherith Schools", "cherith schools"}
 
 
 def _apply_logo(school):
