@@ -7,8 +7,8 @@ original names so that an existing installation keeps its data and settings when
 the product is upgraded.
 """
 
-PRODUCT_NAME = "Charity School Results"
-PRODUCT_SHORT = "Charity Results"
+PRODUCT_NAME = "CHERITh Schools"
+PRODUCT_SHORT = "CHERITh"
 PRODUCT_MARK = "CS"
 PRODUCT_TAGLINE = "Offline result management for Nigerian schools"
 DATA_DIR_NAME = "SchoolResult"

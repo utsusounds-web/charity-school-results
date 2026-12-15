@@ -1,4 +1,4 @@
-Charity School Results — Security and Data Protection
+CHERITh Schools — Security and Data Protection
 Version 1.2.1 · Storytellers Nigeria
 
 THREAT MODEL

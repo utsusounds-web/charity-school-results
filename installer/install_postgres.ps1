@@ -1,4 +1,4 @@
-# Initialize and run the private PostgreSQL cluster used by Charity School Results.
+# Initialize and run the private PostgreSQL cluster used by CHERITh Schools.
 param(
     [Parameter(Mandatory = $true)][string]$AppDir
 )
@@ -31,7 +31,7 @@ try {
         finally {
             Remove-Item $pwFile -Force -ErrorAction SilentlyContinue
         }
-        Add-Content -Path (Join-Path $pgData "postgresql.conf") -Value "`n# Charity School Results settings`nport = $dbPort`nlisten_addresses = '127.0.0.1'`nmax_connections = 120`nshared_buffers = 256MB`npassword_encryption = scram-sha-256"
+        Add-Content -Path (Join-Path $pgData "postgresql.conf") -Value "`n# CHERITh Schools settings`nport = $dbPort`nlisten_addresses = '127.0.0.1'`nmax_connections = 120`nshared_buffers = 256MB`npassword_encryption = scram-sha-256"
     }
 
     $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
@@ -58,7 +58,7 @@ try {
     }
     $check = & (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $dbPort -U $dbUser -d $dbName -tAc "SELECT 1"
     if ($LASTEXITCODE -ne 0 -or $check.Trim() -ne "1") { throw "The $dbName database is not reachable." }
-    Write-Host "Charity School Results PostgreSQL is ready on 127.0.0.1:$dbPort."
+    Write-Host "CHERITh Schools PostgreSQL is ready on 127.0.0.1:$dbPort."
 }
 catch {
     Write-Host ("ERROR: " + $_.Exception.Message)

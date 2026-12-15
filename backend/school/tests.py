@@ -41,7 +41,7 @@ class BaseSchoolTest(TestCase):
         self.settings_override.enable()
 
         school = SchoolSettings.get()
-        school.name = "Charity College"
+        school.name = "CHERITh Schools"
         school.address = "12 Unity Road, Enugu"
         school.is_configured = True
         school.save()
@@ -346,7 +346,7 @@ class HelpAndDashboardTests(BaseSchoolTest):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Getting started")
         self.assertContains(response, 'data-tour="setup"')
-        self.assertContains(response, "Charity School Results")
+        self.assertContains(response, "CHERITh Schools")
 
     def test_teacher_phone_portal_help_and_manifest(self):
         self.client.force_login(self.teacher.user)
@@ -355,8 +355,8 @@ class HelpAndDashboardTests(BaseSchoolTest):
 
         manifest = self.client.get("/m/manifest.webmanifest")
         payload = manifest.json()
-        self.assertIn("Charity College", payload["name"])
-        self.assertEqual(payload["short_name"], "Charity Results")
+        self.assertIn("CHERITh Schools", payload["name"])
+        self.assertEqual(payload["short_name"], "CHERITh")
 
     def test_connection_page_shows_the_sign_up_state(self):
         self.client.force_login(self.admin)

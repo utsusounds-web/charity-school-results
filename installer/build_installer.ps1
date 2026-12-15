@@ -1,4 +1,4 @@
-# Build CharitySchoolResults_Setup.exe.
+# Build CHERIThSchools_Setup.exe.
 # Run on a Windows build machine with Python, PyInstaller, PostgreSQL 18 and Inno Setup 6.
 param(
     [string]$Python = "python",
@@ -20,8 +20,8 @@ if (-not $iscc) {
 }
 
 if (-not $SkipAppBuild) {
-    Write-Host "Building the Charity School Results application..."
-    & $Python -m PyInstaller (Join-Path $root "build\charityschoolresults.spec") --noconfirm --clean --distpath (Join-Path $root "dist") --workpath (Join-Path $root "build\work") --log-level WARN
+    Write-Host "Building the CHERITh Schools application..."
+    & $Python -m PyInstaller (Join-Path $root "build\cherithschools.spec") --noconfirm --clean --distpath (Join-Path $root "dist") --workpath (Join-Path $root "build\work") --log-level WARN
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
 }
 
@@ -64,6 +64,6 @@ if (Test-Path (Join-Path $payload "bin")) {
 }
 
 Write-Host "Compiling the installer..."
-& $iscc (Join-Path $PSScriptRoot "CharitySchoolResults.iss")
+& $iscc (Join-Path $PSScriptRoot "CHERIThSchools.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed." }
-Write-Host "Done: $(Join-Path $root 'release\CharitySchoolResults_Setup.exe')"
+Write-Host "Done: $(Join-Path $root 'release\CHERIThSchools_Setup.exe')"

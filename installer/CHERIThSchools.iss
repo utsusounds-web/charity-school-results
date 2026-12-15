@@ -1,10 +1,10 @@
-; Charity School Results offline installer (Inno Setup 6+)
+; CHERITh Schools offline installer (Inno Setup 6+)
 ; Build with installer\build_installer.ps1 on a Windows build machine.
 
-#define AppName "Charity School Results"
+#define AppName "CHERITh Schools"
 #define AppVersion "1.2.1"
 #define AppPublisher "Storytellers Nigeria"
-#define AppExe "CharitySchoolResults.exe"
+#define AppExe "CHERIThSchools.exe"
 
 [Setup]
 AppId={{2E9B6F41-7C4D-4B2A-9F61-5A3E8D0C1B77}
@@ -20,7 +20,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\release
-OutputBaseFilename=CharitySchoolResults_Setup
+OutputBaseFilename=CHERIThSchools_Setup
 SetupIconFile=..\build_schoolresult.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -40,16 +40,19 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut to the control panel"; GroupDescription: "Shortcuts:"
 
 [Files]
-Source: "..\dist\CharitySchoolResults\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\CHERIThSchools\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\pg\*"; DestDir: "{app}\postgres"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\installer\*.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion
 Source: "..\documentation\*"; DestDir: "{app}\documentation"; Flags: ignoreversion recursesubdirs
 
 [InstallDelete]
-; Remove the executable and shortcuts of the 1.0 series after an in-place upgrade.
+; Remove the executable and shortcuts of previous series after an in-place upgrade.
 Type: files; Name: "{app}\SchoolResult.exe"
 Type: filesandordirs; Name: "{commonprograms}\SchoolResult"
 Type: files; Name: "{autodesktop}\SchoolResult.lnk"
+Type: files; Name: "{app}\CharitySchoolResults.exe"
+Type: filesandordirs; Name: "{commonprograms}\Charity School Results"
+Type: files; Name: "{autodesktop}\Charity School Results.lnk"
 
 [Icons]
 Name: "{group}\{#AppName} Control Panel"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
@@ -59,7 +62,7 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Open the Charity School Results control panel"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Open the CHERITh Schools control panel"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\uninstall_windows.ps1"" -RemoveData {code:GetRemoveData}"; Flags: runhidden waituntilterminated; RunOnceId: "SchoolResultCleanup"
@@ -89,7 +92,7 @@ begin
   else
   begin
     InstallFailure := StatusText + ' (exit code ' + IntToStr(Code) + ')';
-    Log('Charity School Results install step failed: ' + InstallFailure);
+    Log('CHERITh Schools install step failed: ' + InstallFailure);
   end;
 end;
 
@@ -102,6 +105,7 @@ begin
     { Stop the previous version so files and the PostgreSQL binary can be replaced. }
     Exec('schtasks.exe', '/End /TN "SchoolResult Server"', '', SW_HIDE, ewWaitUntilTerminated, WaitResult);
     Exec('schtasks.exe', '/End /TN "SchoolResult Daily Backup"', '', SW_HIDE, ewWaitUntilTerminated, WaitResult);
+    Exec('taskkill.exe', '/IM CHERIThSchools.exe /F', '', SW_HIDE, ewWaitUntilTerminated, WaitResult);
     Exec('taskkill.exe', '/IM CharitySchoolResults.exe /F', '', SW_HIDE, ewWaitUntilTerminated, WaitResult);
     Exec('taskkill.exe', '/IM SchoolResult.exe /F', '', SW_HIDE, ewWaitUntilTerminated, WaitResult);
     Exec('sc.exe', 'stop SchoolResultPostgreSQL', '', SW_HIDE, ewWaitUntilTerminated, WaitResult);
@@ -111,7 +115,7 @@ begin
   begin
     App := ExpandConstant('{app}');
     Pwsh := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
-    RunStep(App + '\{#AppExe}', '--provision --pg-bin "' + App + '\postgres\bin" --https-port 443', 'Creating the Charity School Results configuration...');
+    RunStep(App + '\{#AppExe}', '--provision --pg-bin "' + App + '\postgres\bin" --https-port 443', 'Creating the CHERITh Schools configuration...');
     RunStep(Pwsh, '-NoProfile -ExecutionPolicy Bypass -File "' + App + '\installer\install_postgres.ps1" -AppDir "' + App + '"', 'Initializing the private PostgreSQL database...');
     RunStep(App + '\{#AppExe}', '--migrate', 'Preparing database tables...');
     RunStep(App + '\{#AppExe}', '--collect-static', 'Installing interface files...');
@@ -119,7 +123,7 @@ begin
     RunStep(Pwsh, '-NoProfile -ExecutionPolicy Bypass -File "' + App + '\installer\configure_windows.ps1" -AppDir "' + App + '" -HttpsPort 443', 'Configuring firewall, certificate trust and auto-start...');
     RunStep(App + '\{#AppExe}', '--wait-health', 'Checking that the server answers...');
     if InstallFailure <> '' then
-      SuppressibleMsgBox('Charity School Results could not finish its installation:' + #13#10 + #13#10 +
+      SuppressibleMsgBox('CHERITh Schools could not finish its installation:' + #13#10 + #13#10 +
         InstallFailure + #13#10 + #13#10 +
         'Details are in C:\ProgramData\SchoolResult\logs. Correct the problem and run the installer again.',
         mbCriticalError, MB_OK, IDOK);
@@ -137,7 +141,7 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   RemoveData := 0;
-  if MsgBox('Remove all Charity School Results school data as well?' + #13#10 + #13#10 +
+  if MsgBox('Remove all CHERITh Schools school data as well?' + #13#10 + #13#10 +
             'That deletes students, scores, report cards, users and every backup in ' +
             'C:\ProgramData\SchoolResult. It cannot be undone.' + #13#10 + #13#10 +
             'Choose No to uninstall the program and keep the school data for later.',

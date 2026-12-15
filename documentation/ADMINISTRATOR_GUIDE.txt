@@ -1,13 +1,13 @@
-Charity School Results — Administrator Guide
+CHERITh Schools — Administrator Guide
 Version 1.2.1 · Storytellers Nigeria
 
 DAILY START AND STOP
-Open "Charity School Results" from the Start Menu or desktop. The control panel
+Open "CHERITh Schools" from the Start Menu or desktop. The control panel
 shows whether the server is running, the address to share, the last backup,
 backup storage used and the version. Buttons:
 - Start / Stop / Restart server
 - Teacher QR (large QR code and the exact address)
-- Open Charity School Results (opens the dashboard in the default browser)
+- Open CHERITh Schools (opens the dashboard in the default browser)
 - Backup now
 - Restore a backup (server must be stopped)
 - Open data folder, View logs, Auto-start at login
@@ -202,7 +202,7 @@ SECURITY RULES FOR ADMINISTRATORS
   from the phone if possible.
 
 WHERE THINGS LIVE
-Program:        C:\Program Files\Charity School Results (an upgrade of 1.0 keeps its old folder)
+Program:        C:\Program Files\CHERITh Schools (an upgrade of 1.0 keeps its old folder)
 Configuration:  C:\ProgramData\SchoolResult\configuration.json (administrators only)
 Database files: C:\ProgramData\SchoolResult\data\pgdata
 Photos:         C:\ProgramData\SchoolResult\data\media

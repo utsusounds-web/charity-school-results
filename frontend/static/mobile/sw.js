@@ -1,4 +1,4 @@
-/* Charity School Results service worker.
+/* CHERITh Schools service worker.
    - Static assets: cache-first.
    - Teacher pages: network-first, with the last successful copy kept so a
      teacher can reopen a page she has already visited while the network or the

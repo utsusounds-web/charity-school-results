@@ -1,8 +1,8 @@
-Charity School Results — Proprietary Software Licence
+CHERITh Schools — Proprietary Software Licence
 Copyright (c) 2026 Storytellers Nigeria. All rights reserved.
 
 This software is supplied to a licensed school for its own internal school
-administration. The licensed school may install and use Charity School Results
+administration. The licensed school may install and use CHERITh Schools
 on its own computers for managing its own students, staff and results.
 
 Without written permission from Storytellers Nigeria, the licensee may not:

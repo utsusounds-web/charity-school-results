@@ -1,4 +1,4 @@
-/* Charity School Results teacher portal: connection state + IndexedDB write-ahead queue. */
+/* CHERITh Schools teacher portal: connection state + IndexedDB write-ahead queue. */
 (function () {
   "use strict";
 

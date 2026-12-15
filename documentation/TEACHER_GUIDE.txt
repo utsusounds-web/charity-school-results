@@ -1,8 +1,8 @@
-Charity School Results — Teacher Guide
+CHERITh Schools — Teacher Guide
 Version 1.2.1 · Storytellers Nigeria
 
 WHAT THIS APP DOES
-Charity School Results lets you enter the scores you already mark on paper. You
+CHERITh Schools lets you enter the scores you already mark on paper. You
 enter a student's score once. The server stores it, calculates totals, grades and
 positions, and places it on the correct student's report card. You do not need
 to copy scores into any other file.
@@ -14,13 +14,13 @@ BEFORE YOU START
   administrator gives you a username and temporary password. Every teacher has
   a personal account; do not share it.
 - The first time, the phone may warn about the school's certificate. The
-  administrator will help you install the Charity School Results certificate
+  administrator will help you install the CHERITh Schools certificate
   once. This is safe inside the school and is required for HTTPS.
 
 CONNECT YOUR PHONE
 1. Join the school Wi-Fi.
 2. Scan the QR code shown by the administrator, or type the address shown in the
-   Charity School Results control panel. Example: https://schoolresult.local/m/
+   CHERITh Schools control panel. Example: https://schoolresult.local/m/
    If that name does not open, type the numeric address shown under it.
 3. Sign in, or tap "New teacher? Create your account" when sign-up is on.
 4. Optional: open the browser menu and choose "Add to Home screen". The portal

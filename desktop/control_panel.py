@@ -1,4 +1,4 @@
-"""Charity School Results Windows control panel (Tkinter, no console needed).
+"""CHERITh Schools Windows control panel (Tkinter, no console needed).
 
 The panel starts and stops the local server, shows the teacher connection QR,
 runs backups and restores, and opens logs and data folders. It never exposes a
@@ -182,7 +182,7 @@ def open_path(path):
 class Panel(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Charity School Results — Server control")
+        self.title("CHERITh Schools — Server control")
         self.configure(bg=PAPER)
         self.geometry("1080x780")
         self.minsize(940, 700)
@@ -223,7 +223,7 @@ class Panel(tk.Tk):
         badge.pack(pady=(20, 10))
         badge.create_oval(3, 3, 61, 61, fill=GOLD, outline="")
         badge.create_text(32, 32, text="CS", fill=NAVY, font=("Segoe UI", 17, "bold"))
-        ttk.Label(sidebar, text="Charity School Results", style="SidebarStrong.TLabel").pack()
+        ttk.Label(sidebar, text="CHERITh Schools", style="SidebarStrong.TLabel").pack()
         ttk.Label(sidebar, text="Offline result server", style="Sidebar.TLabel").pack(pady=(2, 18))
         for label, command in [
             ("  Server overview", self.refresh),
@@ -234,7 +234,7 @@ class Panel(tk.Tk):
             self._sidebar_button(sidebar, label, command)
         ttk.Label(sidebar, text="CONNECTIVITY", style="Sidebar.TLabel", font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=22, pady=(12, 4))
         self._sidebar_button(sidebar, "  Teacher connection QR", self.show_qr)
-        self._sidebar_button(sidebar, "  Open Charity School Results", self.open_app)
+        self._sidebar_button(sidebar, "  Open CHERITh Schools", self.open_app)
         ttk.Label(sidebar, text="DATA", style="Sidebar.TLabel", font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=22, pady=(12, 4))
         self._sidebar_button(sidebar, "  Back up now", self.backup_now)
         self._sidebar_button(sidebar, "  Restore a backup", self.restore_backup)
@@ -295,7 +295,7 @@ class Panel(tk.Tk):
         self.backup_list.pack(fill="both", expand=True)
         tk.Label(
             footer,
-            text="Certificates: " + str(CERT_DIR) + "\nIf a phone shows a certificate warning, install the Charity School Results local CA on that phone. A QR code cannot install trust by itself.",
+            text="Certificates: " + str(CERT_DIR) + "\nIf a phone shows a certificate warning, install the CHERITh Schools local CA on that phone. A QR code cannot install trust by itself.",
             bg=PAPER, fg=MUTED, font=("Segoe UI", 8), justify="left", wraplength=760,
         ).pack(anchor="w", pady=(8, 0))
 
@@ -388,7 +388,7 @@ class Panel(tk.Tk):
     def start_server(self, quiet=False):
         if health():
             if not quiet:
-                messagebox.showinfo("Already running", "The Charity School Results server is already running.")
+                messagebox.showinfo("Already running", "The CHERITh Schools server is already running.")
             return
         if not self.ensure_certificates():
             return
@@ -403,7 +403,7 @@ class Panel(tk.Tk):
             time.sleep(0.5)
             if health():
                 if not quiet:
-                    messagebox.showinfo("Server started", f"Charity School Results is available at:\n{base_url()}/")
+                    messagebox.showinfo("Server started", f"CHERITh Schools is available at:\n{base_url()}/")
                 self.refresh()
                 return
         messagebox.showerror(
@@ -426,7 +426,7 @@ class Panel(tk.Tk):
         except OSError:
             pass
         if not quiet:
-            messagebox.showinfo("Server stopped", "Teachers can no longer reach Charity School Results until the server is started again.")
+            messagebox.showinfo("Server stopped", "Teachers can no longer reach CHERITh Schools until the server is started again.")
         self.refresh()
 
     def restart_server(self):
@@ -467,7 +467,7 @@ class Panel(tk.Tk):
         tk.Label(frame, text=target, bg="#ffffff", fg=TEAL, font=("Consolas", 10, "bold")).pack(pady=(12, 2))
         tk.Label(
             frame,
-            text="If the phone warns about the certificate, install the Charity School Results CA from the server's data folder.\n"
+            text="If the phone warns about the certificate, install the CHERITh Schools CA from the server's data folder.\n"
                  "The QR code only opens the address; it does not install trust.",
             bg="#ffffff", fg=MUTED, font=("Segoe UI", 8), justify="center", wraplength=340,
         ).pack(pady=(8, 12))
@@ -490,9 +490,9 @@ class Panel(tk.Tk):
             )
             return
         path = filedialog.askopenfilename(
-            title="Choose a Charity School Results backup",
+            title="Choose a CHERITh Schools backup",
             initialdir=str(BACKUP_DIR) if BACKUP_DIR.is_dir() else str(ROOT),
-            filetypes=[("Charity School Results backup", "schoolresult_*.zip"), ("ZIP archives", "*.zip")],
+            filetypes=[("CHERITh Schools backup", "schoolresult_*.zip"), ("ZIP archives", "*.zip")],
         )
         if not path:
             return
@@ -533,7 +533,7 @@ class Panel(tk.Tk):
                 ["schtasks", "/Delete", "/TN", task, "/F"],
                 creationflags=subprocess.CREATE_NO_WINDOW,
             )
-            messagebox.showinfo("Auto-start disabled", "Charity School Results will no longer start when this PC signs in.")
+            messagebox.showinfo("Auto-start disabled", "CHERITh Schools will no longer start when this PC signs in.")
             return
         if getattr(sys, "frozen", False):
             target = f'"{sys.executable}" --server'
