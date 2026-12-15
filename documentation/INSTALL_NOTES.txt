@@ -1,4 +1,4 @@
-CHERITH SCHOOLS 1.2.1 — Before you install
+CHERITH SCHOOLS 1.2.2 — Before you install
 
 This installer sets up an offline school server on this computer. During
 installation it will:
@@ -20,9 +20,12 @@ Upgrading from 1.2.0, 1.1.0 or 1.0.0:
 - C:\ProgramData\SchoolResult, the PostgreSQL service SchoolResultPostgreSQL,
   the scheduled tasks and the firewall rule keep their original names so the
   existing school data and phone setup continue to work;
-- 1.2.1 changes no database tables and no settings; it only updates the
-  teacher screens and the offline behaviour, so it installs over 1.2.0
-  safely;
+- 1.2.2 is the CHERITH SCHOOLS build: simplified teacher Score Sheet flow
+  on phones, form-teacher printing from the class folder, the school's
+  website profile and crest built in, and the school name shown in full
+  capitals. Its one migration only updates the stored school name casing
+  and leaves students, scores and reports unchanged, so it installs over
+  1.2.1, 1.2.0, 1.1.0 or 1.0.0 safely;
 - 1.2.0 added the form teacher role and the two school codes; the migrations
   create new tables and columns only and leave existing students, scores and
   reports unchanged.

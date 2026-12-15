@@ -2,7 +2,7 @@
 ; Build with installer\build_installer.ps1 on a Windows build machine.
 
 #define AppName "CHERITH SCHOOLS"
-#define AppVersion "1.2.1"
+#define AppVersion "1.2.2"
 #define AppPublisher "Storytellers Nigeria"
 #define AppExe "CHERITHSCHOOLS.exe"
 

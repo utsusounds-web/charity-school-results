@@ -1,5 +1,5 @@
 CHERITH SCHOOLS — Administrator Guide
-Version 1.2.1 · Storytellers Nigeria
+Version 1.2.2 · Storytellers Nigeria
 
 DAILY START AND STOP
 Open "CHERITH SCHOOLS" from the Start Menu or desktop. The control panel

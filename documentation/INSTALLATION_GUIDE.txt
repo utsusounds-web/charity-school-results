@@ -1,6 +1,6 @@
 CHERITH SCHOOLS — Installation Guide
 Offline School Result Management System
-Version 1.2.1 · Storytellers Nigeria
+Version 1.2.2 · Storytellers Nigeria
 
 WHAT YOU NEED
 - One Windows 10 or Windows 11 computer (64-bit) for the school server.

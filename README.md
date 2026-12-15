@@ -4,7 +4,7 @@ Offline school result management for Nigerian schools: one Windows server on the
 school LAN, one database, and a mobile teacher portal that works on cheap
 Android phones without internet.
 
-Built by Storytellers Nigeria. Version 1.2.1.
+Built by Storytellers Nigeria. Version 1.2.2.
 
 ## What is inside
 
@@ -56,6 +56,27 @@ Built by Storytellers Nigeria. Version 1.2.1.
   connection page and honest phone-trust instructions.
 - **Windows control panel** (Tkinter) for status, address, QR, start/stop/
   restart, backup, restore, data folder, logs and auto-start.
+
+## What is new in 1.2.2
+
+- Product renamed to **CHERITH SCHOOLS** in full capitals everywhere users
+  see it, with the school crest as the app logo (favicon, phone/PWA icons,
+  Windows icon, sign-in, sidebar and setup). Internal names (data folder,
+  PostgreSQL service, hostname, installer AppId) are unchanged so upgrades
+  keep existing school data; a migration updates the stored school name.
+- Teacher phone flow simplified to the school's daily routine: **Score
+  Sheet → What class?** (only the teacher's own classes) → her subjects →
+  student names with one assessment at a time (First CA, Second CA,
+  Classwork, Project, Examination). Typing a score autosaves to the host
+  and straight into the student's result; no Submit step for teachers.
+- Form teachers can print report cards from their phone class folder
+  (whole class ZIP or one student) whenever the class is ready, with
+  incomplete results named first.
+- The school's website profile is built in: first-run setup shows the
+  school name, contacts, motto, principal and crest as already set up,
+  and creates Nursery 1–SS 3 classes, the website grading bands and
+  starter assessments automatically. The school only completes session
+  and term dates and creates the administrator account.
 
 ## What is new in 1.2.1
 
@@ -203,7 +224,7 @@ private PostgreSQL runtime; it does not download anything during installation.
 Current deliverables in `release\`:
 
 - `CHERITHSCHOOLS_Setup.exe` — installer, about 61 MB, unsigned
-- `CHERITHSCHOOLS_Source_1.2.1.zip` — backend, frontend, desktop panel,
+- `CHERITHSCHOOLS_Source_1.2.2.zip` — backend, frontend, desktop panel,
   tools, installer scripts, build spec and all guides
 
 Older 1.0.0 files may still be present in `release\` as history.

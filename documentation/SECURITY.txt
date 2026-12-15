@@ -1,5 +1,5 @@
 CHERITH SCHOOLS — Security and Data Protection
-Version 1.2.1 · Storytellers Nigeria
+Version 1.2.2 · Storytellers Nigeria
 
 THREAT MODEL
 The server is a single school computer on a private LAN. The application

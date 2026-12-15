@@ -1,5 +1,5 @@
 CHERITH SCHOOLS — Troubleshooting
-Version 1.2.1 · Storytellers Nigeria
+Version 1.2.2 · Storytellers Nigeria
 
 PHONES CANNOT OPEN THE PAGE
 1. Confirm the phone is on the school Wi-Fi, not mobile data, and that the

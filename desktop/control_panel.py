@@ -241,7 +241,7 @@ class Panel(tk.Tk):
         self._sidebar_button(sidebar, "  Open data folder", lambda: open_path(DATA_DIR))
         self._sidebar_button(sidebar, "  View logs", self.open_logs)
         self._sidebar_button(sidebar, "  Auto-start at login", self.toggle_startup)
-        ttk.Label(sidebar, text="v" + (CONFIG.get("app_version") or "1.2.1"), style="Sidebar.TLabel").pack(side="bottom", pady=18)
+        ttk.Label(sidebar, text="v" + (CONFIG.get("app_version") or "1.2.2"), style="Sidebar.TLabel").pack(side="bottom", pady=18)
 
         main = tk.Frame(self, bg=PAPER)
         main.pack(side="left", fill="both", expand=True)
@@ -332,7 +332,7 @@ class Panel(tk.Tk):
             self.status_detail.configure(text="Start the server so teachers can sign in.")
         self.status_url.configure(text=base_url() + "/")
         self.address_value.configure(text=base_url() + "/m/\nIP fallback: " + ip_url() + "/m/", font=("Segoe UI", 9, "bold"))
-        version = (healthy or {}).get("version") or CONFIG.get("app_version") or "1.2.1"
+        version = (healthy or {}).get("version") or CONFIG.get("app_version") or "1.2.2"
         self.version_value.configure(text=version)
         backups = sorted(BACKUP_DIR.glob("schoolresult_*.zip"), key=lambda p: p.stat().st_mtime, reverse=True) if BACKUP_DIR.is_dir() else []
         self.backup_list.delete(0, tk.END)
