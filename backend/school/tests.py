@@ -1,6 +1,7 @@
 """Tests for the bulk-entry, logo gallery, self-registration and help flows."""
 import json
 import re
+from decimal import Decimal
 import shutil
 import tempfile
 
@@ -17,7 +18,8 @@ from accounts.models import User
 from assessments.models import AssessmentCategory, starter_categories
 from audit.models import AuditLog
 from results.models import ResultSummary
-from school.models import SchoolLogo, SchoolSettings
+from school.cherith_profile import apply_school_profile
+from school.models import GradeScale, SchoolLogo, SchoolSettings
 from scoring.models import ScoreEntry, ScoreSheet
 from scoring.services import get_or_create_sheet
 from students.models import Student
@@ -1046,3 +1048,64 @@ class FormTeacherPrintTests(BaseSchoolTest):
             self.client.get(f"{self.print_url}?download=1").status_code, 403
         )
         self.assertEqual(self.client.get(self.student_print_url).status_code, 403)
+
+
+class CherithProfileTests(TestCase):
+    """Website details pre-fill a fresh installation of this app."""
+
+    def setUp(self):
+        self.media_dir = tempfile.mkdtemp(prefix="csr-profile-")
+        self.settings_override = override_settings(MEDIA_ROOT=self.media_dir)
+        self.settings_override.enable()
+
+    def tearDown(self):
+        self.settings_override.disable()
+        shutil.rmtree(self.media_dir, ignore_errors=True)
+
+    def test_profile_fills_school_details_classes_grades_and_crest(self):
+        school = SchoolSettings.get()
+        apply_school_profile(school)
+        school.refresh_from_db()
+
+        self.assertEqual(school.name, "CHERITh Schools")
+        self.assertEqual(school.address, "No. 14 Agric Quarters")
+        self.assertIn("09167266159", school.phone)
+        self.assertEqual(school.email, "utsusounds@gmail.com")
+        self.assertEqual(school.motto, "Catch Them Young")
+        self.assertEqual(school.principal_name, "Mrs Chinelu Adeleke")
+        self.assertEqual(str(school.next_term_begins), "2027-01-11")
+        self.assertIn("private to the student", school.report_footer_note)
+        self.assertFalse(school.is_configured)
+        self.assertTrue(school.logo.name.endswith("cherith-logo.png"))
+        self.assertTrue(
+            SchoolLogo.objects.filter(image=school.logo.name).exists()
+        )
+
+        self.assertEqual(SchoolClass.objects.count(), 14)
+        names = list(
+            SchoolClass.objects.order_by("sort_order").values_list("name", flat=True)
+        )
+        self.assertEqual(names[0], "Nursery 1")
+        self.assertEqual(names[-1], "SS 3")
+        self.assertEqual(Classroom.objects.count(), 14)
+
+        scale = GradeScale.objects.get(is_default=True)
+        bands = {band.grade: band for band in scale.bands.all()}
+        self.assertEqual(bands["A"].lower, 70)
+        self.assertEqual(bands["E"].remark, "Needs improvement")
+        self.assertEqual(bands["F"].upper, Decimal("29.99"))
+
+        # Re-applying changes nothing and creates no duplicates.
+        result = apply_school_profile(school)
+        self.assertEqual(result["filled"], [])
+        self.assertEqual(result["classes_created"], 0)
+        self.assertEqual(SchoolClass.objects.count(), 14)
+
+    def test_setup_page_is_prefilled_from_the_profile(self):
+        response = self.client.get("/setup/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="CHERITh Schools"')
+        self.assertContains(response, "Catch Them Young")
+        self.assertContains(response, "Mrs Chinelu Adeleke")
+        self.assertContains(response, "09167266159")
+        self.assertContains(response, "already loaded")

@@ -10,8 +10,9 @@ from academics.models import AcademicSession, Term
 from assessments.models import AssessmentCategory, starter_categories
 from audit.services import log
 
+from .cherith_profile import apply_school_profile
 from .forms import SetupForm
-from .models import SchoolSettings, seed_grade_scale
+from .models import GradeScale, SchoolSettings, seed_grade_scale
 
 
 @require_http_methods(["GET", "POST"])
@@ -19,6 +20,10 @@ def setup_wizard(request):
     school = SchoolSettings.get()
     if school.is_configured:
         return redirect("/")
+    if request.method != "POST":
+        # Pre-fill the school's own website details, classes, grading
+        # scale and crest so the school only completes what is missing.
+        apply_school_profile(school)
     form = SetupForm(request.POST or None, request.FILES or None, instance=school)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
@@ -28,6 +33,7 @@ def setup_wizard(request):
             school.configured_at = timezone.now()
             school.next_term_begins = data.get("next_term_begins")
             school.save()
+            apply_school_profile(school)
 
             session, _ = AcademicSession.objects.get_or_create(
                 name=data["session_name"],
@@ -63,7 +69,8 @@ def setup_wizard(request):
             admin.set_password(data["admin_password"])
             admin.save()
 
-            seed_grade_scale(mode=data["grading_preset"])
+            if not GradeScale.objects.filter(is_default=True).exists():
+                seed_grade_scale(mode=data["grading_preset"])
             if data.get("load_starter_assessments"):
                 for item in starter_categories():
                     AssessmentCategory.objects.get_or_create(

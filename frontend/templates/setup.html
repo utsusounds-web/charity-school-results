@@ -49,7 +49,7 @@
         <div class="field">
           <label for="{{ form.logo.id_for_label }}">School logo</label>
           {{ form.logo }}
-          <div class="help">PNG or JPG. Used on report cards.</div>
+          <div class="help">{% if school.logo %}The school crest from the website is already loaded. Upload a file here only to replace it.{% else %}PNG or JPG. Used on report cards.{% endif %}</div>
         </div>
         <div class="field">
           <label for="{{ form.principal_name.id_for_label }}">Principal's name</label>
