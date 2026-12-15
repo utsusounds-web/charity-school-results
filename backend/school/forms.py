@@ -25,7 +25,7 @@ class SetupForm(forms.ModelForm):
         initial="waec",
     )
     load_starter_assessments = forms.BooleanField(
-        label="Create starter assessment categories (First CA 20, Second CA 20, Examination 60)",
+        label="Create starter assessment categories (First CA 20, Second CA 20, Classwork 10, Project 10, Examination 40)",
         initial=True,
         required=False,
         help_text="You can change, remove or add categories after setup.",

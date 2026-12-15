@@ -1,0 +1,38 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}Print report cards · {{ classroom.display_name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/class/{{ classroom.pk }}/">{% icon "arrow-left" size=14 %} {{ classroom.display_name }}</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>Print report cards</h1>
+    <div class="sub">{{ classroom.display_name }}{% if term %} · {{ term.name }} · {{ term.session.name }}{% endif %}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  <div class="mobile-card">
+    <div class="head"><strong>{{ ready_count }} of {{ summaries|length }} result{{ summaries|length|pluralize }} complete</strong></div>
+    <div class="notepad">
+      {% if incomplete %}
+        <p class="small" style="margin-top:0">These students are not complete yet. You can still print now — incomplete subjects are marked <strong>Incomplete</strong> on the card:</p>
+        <ul class="small" style="margin:0 0 6px;padding-left:18px">
+          {% for summary in incomplete %}
+            <li>{{ summary.student.formal_name }} — {{ summary.subjects_complete }}/{{ summary.subjects_offered }} subjects</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small" style="margin-top:0">Every student in this class has complete scores. The cards below are ready to print.</p>
+      {% endif %}
+      <p class="small muted">Scores were just recalculated from everything subject teachers have saved on the school computer.</p>
+    </div>
+  </div>
+
+  <a class="btn" href="?download=1" style="width:100%;margin-bottom:12px">{% icon "printer" size=16 %} Download all report cards (ZIP)</a>
+  <div class="mobile-card">
+    <div class="notepad">
+      <p class="small muted" style="margin-top:0">Want just one student? Open the student from the class folder and tap <strong>Print report card</strong> on their result page. The ZIP contains one PDF per student, ready to print.</p>
+      <a class="btn btn-outline btn-sm" href="/m/class/{{ classroom.pk }}/">Back to class folder</a>
+    </div>
+  </div>
+{% endblock %}

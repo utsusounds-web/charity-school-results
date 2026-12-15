@@ -4,8 +4,8 @@
 {% block top %}
   <header class="mobile-top">
     <div class="row">
-      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
-      <span class="badge {{ sheet.status|badge_class }} on-navy">{{ sheet.get_status_display }}</span>
+      <a class="back" href="/m/sheets/">{% icon "arrow-left" size=14 %} Score Sheet</a>
+      {% if is_staff %}<span class="badge {{ sheet.status|badge_class }} on-navy">{{ sheet.get_status_display }}</span>{% endif %}
     </div>
     <h1>{{ sheet.assignment.classroom.display_name }} · {{ sheet.assignment.subject.name }}</h1>
     <div class="sub">{{ sheet.assignment.teacher.full_name }} · {{ sheet.term.name }} · {{ sheet.session.name }}</div>
@@ -13,15 +13,13 @@
 {% endblock %}
 {% block content %}
   {% if not editable %}
-    {% if sheet.status == "DRAFT" or sheet.status == "RETURNED" %}
+    {% if is_staff %}
       <div class="alert alert-info mb-2">
-        Read-only preview{% if is_staff %} — only the assigned teacher can enter these scores{% endif %}.
+        Read-only preview — only the assigned teacher can enter these scores.
         {% if sheet.return_reason %}<br><strong>Returned:</strong> {{ sheet.return_reason }}{% endif %}
       </div>
-    {% elif sheet.status == "SUBMITTED" or sheet.status == "UNDER_REVIEW" %}
-      <div class="alert alert-info mb-2">Submitted{% if sheet.submitted_at %} {{ sheet.submitted_at|date:"d M, H:i" }}{% endif %} — waiting for review. You can still view every score.</div>
-    {% elif sheet.status == "APPROVED" or sheet.status == "PUBLISHED" or sheet.status == "LOCKED" %}
-      <div class="alert alert-ok mb-2">These results are {{ sheet.get_status_display|lower }}. Only an administrator can reopen them for correction.</div>
+    {% else %}
+      <div class="alert alert-info mb-2">This score sheet is read-only right now. If this is a mistake, ask the school administrator.</div>
     {% endif %}
   {% elif sheet.return_reason %}
     <div class="alert alert-warn mb-2"><strong>Returned for correction:</strong> {{ sheet.return_reason }}</div>
@@ -29,13 +27,13 @@
 
   <div class="btn-row" style="margin-bottom:12px">
     <a class="btn btn-outline btn-sm" href="/score-sheets/{{ sheet.pk }}/record-sheet.pdf">{% icon "printer" size=15 %} Print record sheet</a>
-    <a class="btn btn-ghost btn-sm" href="/m/classes/">{% icon "book" size=15 %} My classes</a>
+    <a class="btn btn-ghost btn-sm" href="/m/sheets/">{% icon "sheets" size=15 %} Choose another class</a>
   </div>
 
   <div class="mobile-card">
     <div class="sheet-toolbar">
       <div class="small muted">
-        <strong>{{ rows|length }}</strong> student{{ rows|length|pluralize }} · <strong>{{ categories|length }}</strong> assessment{{ categories|length|pluralize }}
+        <strong>{{ rows|length }}</strong> student{{ rows|length|pluralize }} · <strong id="active-assessment-label">{% if categories %}{{ categories.0.name }}{% endif %}</strong> scores
       </div>
       {% if editable %}
         <div class="toolbar-chips">
@@ -46,6 +44,13 @@
     </div>
 
     {% if categories and rows %}
+      {% if categories|length > 1 %}
+        <div class="assessment-tabs" role="tablist" aria-label="Assessment">
+          {% for category in categories %}
+            <button type="button" class="chip assessment-tab{% if forloop.first %} active{% endif %}" data-assessment-tab="{{ category.pk }}" data-category-name="{{ category.name }}" role="tab">{{ category.name }} <span class="small muted">/{{ category.max_score|floatformat:"-2" }}</span></button>
+          {% endfor %}
+        </div>
+      {% endif %}
       <div class="table-wrap">
         <table class="score-table" id="score-table"
                data-sheet-id="{{ sheet.pk }}"
@@ -58,7 +63,7 @@
               <th class="num">#</th>
               <th class="stu">Student</th>
               {% for category in categories %}
-                <th title="Maximum {{ category.max_score|floatformat:'-2' }}">
+                <th class="cat-cell{% if not forloop.first %} cat-hidden{% endif %}" data-category="{{ category.pk }}" title="Maximum {{ category.max_score|floatformat:'-2' }}">
                   {{ category.name }}
                   <span class="th-max">/{{ category.max_score|floatformat:"-2" }}</span>
                 </th>
@@ -74,7 +79,7 @@
                   <span class="sid">{{ row.student.student_id }}</span>
                 </td>
                 {% for cell in row.cells %}
-                  <td class="cell"
+                  <td class="cell cat-cell{% if cell.category.pk != categories.0.pk %} cat-hidden{% endif %}"
                       data-student="{{ row.student.pk }}"
                       data-category="{{ cell.category.pk }}"
                       data-student-name="{{ row.student.formal_name }}"
@@ -112,9 +117,10 @@
 
   {% if editable %}
     <div class="card card-pad small muted" style="margin:0 0 20px">
-      Type scores between 0 and the maximum. Your changes save automatically. Use the
-      <strong>Excused / N/A</strong> toggle for students who should not be scored, and
-      press Enter to move down a column.
+      Type the score next to the student's name. It saves automatically to the
+      school computer and goes straight into that student's result. Use the
+      assessment tabs above when it is time for the next assessment, and
+      press Enter to move down to the next student.
     </div>
 
     <div class="save-bar" id="save-bar">
@@ -125,7 +131,6 @@
       </div>
       <div class="btn-row">
         <button type="button" class="btn btn-outline btn-sm" id="save-now">Save now</button>
-        <button type="button" class="btn btn-navy btn-sm" id="submit-sheet">Submit</button>
       </div>
     </div>
   {% endif %}

@@ -60,8 +60,17 @@ def categories_for(classroom, subject):
 
 
 def starter_categories():
+    """Default components for a new school.
+
+    The school administrator can rename, re-mark, re-order or disable any of
+    these from the assessment configuration page before scores are entered.
+    Classwork and Project start out optional so a subject without them is
+    not blocked from completing results.
+    """
     return [
-        {"name": "First CA", "max_score": 20, "sort_order": 1},
-        {"name": "Second CA", "max_score": 20, "sort_order": 2},
-        {"name": "Examination", "max_score": 60, "sort_order": 3},
+        {"name": "First CA", "max_score": 20, "sort_order": 1, "is_compulsory": True},
+        {"name": "Second CA", "max_score": 20, "sort_order": 2, "is_compulsory": True},
+        {"name": "Classwork", "max_score": 10, "sort_order": 3, "is_compulsory": False},
+        {"name": "Project", "max_score": 10, "sort_order": 4, "is_compulsory": False},
+        {"name": "Examination", "max_score": 40, "sort_order": 5, "is_compulsory": True},
     ]

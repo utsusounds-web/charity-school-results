@@ -48,7 +48,11 @@ def assessment_list(request):
             for item in starter_categories():
                 _, was_created = AssessmentCategory.objects.get_or_create(
                     name=item["name"], school_class=None, subject=None,
-                    defaults={"max_score": item["max_score"], "sort_order": item["sort_order"]},
+                    defaults={
+                        "max_score": item["max_score"],
+                        "sort_order": item["sort_order"],
+                        "is_compulsory": item.get("is_compulsory", True),
+                    },
                 )
                 created += int(was_created)
             messages.success(request, f"{created} starter categories added.")

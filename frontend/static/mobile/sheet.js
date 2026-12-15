@@ -309,13 +309,15 @@
     var index = all.indexOf(cell);
     if (index < 0) return;
     var row = cell.parentElement;
-    var rowCells = Array.prototype.slice.call(row.querySelectorAll("td.cell"));
+    var rowCells = Array.prototype.slice.call(row.querySelectorAll("td.cell"))
+      .filter(function (c) { return !c.classList.contains("cat-hidden"); });
     var col = rowCells.indexOf(cell);
     var rows = Array.prototype.slice.call(table.querySelectorAll("tbody tr"));
     var rowIndex = rows.indexOf(row);
     var nextRow = rowIndex + dRow;
     if (nextRow < 0 || nextRow >= rows.length) return;
-    var nextCells = rows[nextRow].querySelectorAll("td.cell");
+    var nextCells = Array.prototype.slice.call(rows[nextRow].querySelectorAll("td.cell"))
+      .filter(function (c) { return !c.classList.contains("cat-hidden"); });
     var nextCol = col + (dRow === 0 ? dCol : 0);
     if (nextCol < 0 || nextCol >= nextCells.length) return;
     var target = nextCells[nextCol].querySelector(".score-input");
@@ -331,6 +333,31 @@
     if (marksBtn) marksBtn.classList.toggle("active", !statusMode);
     if (statusBtn) statusBtn.classList.toggle("active", statusMode);
   }
+
+  // One assessment at a time: tabs show a single score column on the phone
+  // (First CA during CA1 period, Second CA later, and so on). All columns
+  // are still on the sheet and on the printed report card.
+  function setAssessment(categoryId) {
+    var tabs = table.querySelectorAll("[data-assessment-tab]");
+    tabs.forEach(function (tab) {
+      var isActive = tab.dataset.assessmentTab === String(categoryId);
+      tab.classList.toggle("active", isActive);
+      if (isActive) {
+        var label = document.getElementById("active-assessment-label");
+        if (label) label.textContent = tab.dataset.categoryName || "";
+      }
+    });
+    table.querySelectorAll("[data-category]").forEach(function (cellOrHead) {
+      cellOrHead.classList.toggle("cat-hidden", cellOrHead.dataset.category !== String(categoryId));
+    });
+  }
+
+  table.querySelectorAll("[data-assessment-tab]").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      flush();
+      setAssessment(tab.dataset.assessmentTab);
+    });
+  });
 
   cells().forEach(function (cell) {
     var input = inputOf(cell);

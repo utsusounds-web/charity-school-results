@@ -1,0 +1,36 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}{{ classroom.display_name }} · Score Sheet{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/sheets/">{% icon "arrow-left" size=14 %} What class?</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>{{ classroom.display_name }}</h1>
+    <div class="sub">Which subject?{% if term %} · {{ term.name }} · {{ term.session.name }}{% endif %}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  <div class="section-title">
+    <h2>My subjects in {{ classroom.display_name }}</h2>
+    <span class="small muted">{{ items|length }} subject{{ items|length|pluralize }}</span>
+  </div>
+  {% for item in items %}
+    <a class="assignment-card" href="/m/sheet/{{ item.sheet.pk }}/">
+      <div class="assignment-card-top">
+        <div>
+          <div class="subject">{{ item.subject.name }}</div>
+          <div class="meta left">{{ classroom.display_name }} · {{ item.students }} student{{ item.students|pluralize }}</div>
+        </div>
+        <span class="badge badge-info">{{ item.summary.counts.scored }}/{{ item.summary.counts.total }} scores</span>
+      </div>
+      <div class="progress"><span style="width:{{ item.summary.counts.percent }}%"></span></div>
+      <div class="meta">
+        <span>Student names and score boxes</span>
+        <span>Open score sheet →</span>
+      </div>
+    </a>
+  {% empty %}
+    <div class="mobile-card"><div class="empty"><p>You teach no subject in this class yet.</p></div></div>
+  {% endfor %}
+{% endblock %}

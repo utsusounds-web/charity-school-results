@@ -14,11 +14,11 @@ from academics.models import (
     Subject, TeacherAssignment, Term,
 )
 from accounts.models import User
-from assessments.models import AssessmentCategory
+from assessments.models import AssessmentCategory, starter_categories
 from audit.models import AuditLog
 from results.models import ResultSummary
 from school.models import SchoolLogo, SchoolSettings
-from scoring.models import ScoreSheet
+from scoring.models import ScoreEntry, ScoreSheet
 from scoring.services import get_or_create_sheet
 from students.models import Student
 from teachers.models import Teacher, create_teacher
@@ -880,3 +880,169 @@ class FormTeacherAdminTests(BaseSchoolTest):
         self.client.post("/settings/", {"action": "disable_signup"}, follow=True)
         school.refresh_from_db()
         self.assertEqual(school.teacher_signup_code_hash, "")
+
+
+class ScoreSheetPickerTests(BaseSchoolTest):
+    """Daily teacher flow: Score Sheet -> What class? -> subject -> names."""
+
+    def setUp(self):
+        super().setUp()
+        self.english = Subject.objects.create(name="English", code="ENG")
+        self.art = Subject.objects.create(name="Art", code="ART")
+        ClassSubject.objects.create(classroom=self.classroom, subject=self.english)
+        ClassSubject.objects.create(classroom=self.classroom, subject=self.art)
+
+        js2 = SchoolClass.objects.create(name="JSS 2", sort_order=2)
+        self.classroom2 = Classroom.objects.create(school_class=js2, arm="A")
+        ClassSubject.objects.create(classroom=self.classroom2, subject=self.subject)
+
+        def sheet_for(teacher, room, subject):
+            assignment = TeacherAssignment.objects.create(
+                teacher=teacher, classroom=room, subject=subject, session=self.session
+            )
+            sheet, _ = get_or_create_sheet(assignment, self.term)
+            return sheet
+
+        # Tunde teaches JSS 1 Maths + English. Ngozi teaches JSS 1 Art + JSS 2 Maths.
+        self.maths_sheet = sheet_for(self.teacher, self.classroom, self.subject)
+        sheet_for(self.teacher, self.classroom, self.english)
+        sheet_for(self.other_teacher, self.classroom, self.art)
+        sheet_for(self.other_teacher, self.classroom2, self.subject)
+
+    def test_picker_shows_only_the_teachers_own_classes(self):
+        self.client.force_login(self.teacher.user)
+        response = self.client.get("/m/sheets/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "What class?")
+        self.assertContains(response, "JSS 1 A")
+        self.assertContains(response, "Mathematics")
+        self.assertContains(response, "English")
+        self.assertNotContains(response, "JSS 2 A")
+        self.assertNotContains(response, "Art")
+
+    def test_class_with_two_subjects_lists_only_her_subjects(self):
+        self.client.force_login(self.teacher.user)
+        response = self.client.get(f"/m/sheets/class/{self.classroom.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Mathematics")
+        self.assertContains(response, "English")
+        self.assertNotContains(response, "Art")
+        self.assertContains(response, f"/m/sheet/{self.maths_sheet.pk}/")
+
+    def test_class_with_one_subject_goes_straight_to_its_sheet(self):
+        ClassSubject.objects.create(classroom=self.classroom2, subject=self.english)
+        assignment = TeacherAssignment.objects.create(
+            teacher=self.teacher, classroom=self.classroom2,
+            subject=self.english, session=self.session,
+        )
+        sheet, _ = get_or_create_sheet(assignment, self.term)
+        self.client.force_login(self.teacher.user)
+        response = self.client.get(f"/m/sheets/class/{self.classroom2.pk}/")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, f"/m/sheet/{sheet.pk}/")
+
+    def test_another_teachers_class_is_refused(self):
+        self.client.force_login(self.teacher.user)
+        response = self.client.get(f"/m/sheets/class/{self.classroom2.pk}/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_score_sheet_has_assessment_tabs_and_no_submit_button(self):
+        AssessmentCategory.objects.create(name="First CA", max_score=20, sort_order=1)
+        AssessmentCategory.objects.create(
+            name="Classwork", max_score=10, sort_order=2, is_compulsory=False
+        )
+        student = self.make_student()
+        Enrollment.objects.create(
+            student=student, classroom=self.classroom, session=self.session
+        )
+        self.client.force_login(self.teacher.user)
+        response = self.client.get(f"/m/sheet/{self.maths_sheet.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "data-assessment-tab")
+        self.assertContains(response, "First CA")
+        self.assertContains(response, "Classwork")
+        self.assertContains(response, student.formal_name)
+        self.assertNotContains(response, 'id="submit-sheet"')
+
+
+class StarterAssessmentTests(BaseSchoolTest):
+    def test_starter_set_has_classwork_and_project_and_totals_100(self):
+        items = starter_categories()
+        self.assertEqual(
+            [item["name"] for item in items],
+            ["First CA", "Second CA", "Classwork", "Project", "Examination"],
+        )
+        self.assertEqual(sum(item["max_score"] for item in items), 100)
+        by_name = {item["name"]: item for item in items}
+        self.assertFalse(by_name["Classwork"]["is_compulsory"])
+        self.assertFalse(by_name["Project"]["is_compulsory"])
+        self.assertTrue(by_name["First CA"]["is_compulsory"])
+        self.assertTrue(by_name["Examination"]["is_compulsory"])
+
+
+class FormTeacherPrintTests(BaseSchoolTest):
+    """The form teacher prints her class from her phone, without publishing."""
+
+    def setUp(self):
+        super().setUp()
+        self.student = self.make_student()
+        self.student2 = self.make_student("Chidi", "Eze", "M")
+        for student in (self.student, self.student2):
+            Enrollment.objects.create(
+                student=student, classroom=self.classroom, session=self.session
+            )
+        FormTeacherAssignment.objects.create(
+            classroom=self.classroom, session=self.session, teacher=self.teacher
+        )
+        assignment = TeacherAssignment.objects.create(
+            teacher=self.other_teacher, classroom=self.classroom,
+            subject=self.subject, session=self.session,
+        )
+        self.sheet, _ = get_or_create_sheet(assignment, self.term)
+        category = AssessmentCategory.objects.create(
+            name="First CA", max_score=20, sort_order=1
+        )
+        ScoreEntry.objects.create(
+            sheet=self.sheet, student=self.student, category=category,
+            status=ScoreEntry.Status.SCORED, raw_score=15,
+        )
+        self.print_url = f"/m/class/{self.classroom.pk}/print/"
+        self.student_print_url = (
+            f"/m/class/{self.classroom.pk}/student/{self.student.pk}/print/"
+        )
+
+    def test_confirmation_page_names_incomplete_students(self):
+        self.client.force_login(self.teacher.user)
+        response = self.client.get(self.print_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Print report cards")
+        self.assertContains(response, "1 of 2 results complete")
+        self.assertContains(response, self.student2.formal_name)
+
+    def test_form_teacher_downloads_the_class_zip_without_publishing(self):
+        self.client.force_login(self.teacher.user)
+        response = self.client.get(f"{self.print_url}?download=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertStartsWith(response["Content-Type"], "application/zip")
+        self.assertEqual(response.content[:2], b"PK")
+        summary = ResultSummary.objects.get(student=self.student, term=self.term)
+        self.assertEqual(summary.subjects_complete, 1)
+        self.assertNotEqual(summary.status, ResultSummary.Status.PUBLISHED)
+        self.assertTrue(
+            AuditLog.objects.filter(action="report.mobile_bulk_download").exists()
+        )
+
+    def test_form_teacher_prints_one_student_pdf(self):
+        self.client.force_login(self.teacher.user)
+        response = self.client.get(self.student_print_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertStartsWith(response["Content-Type"], "application/pdf")
+        self.assertTrue(response.content.startswith(b"%PDF"))
+
+    def test_another_teacher_cannot_print(self):
+        self.client.force_login(self.other_teacher.user)
+        self.assertEqual(self.client.get(self.print_url).status_code, 403)
+        self.assertEqual(
+            self.client.get(f"{self.print_url}?download=1").status_code, 403
+        )
+        self.assertEqual(self.client.get(self.student_print_url).status_code, 403)

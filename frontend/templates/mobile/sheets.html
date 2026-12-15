@@ -1,0 +1,76 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}Score Sheet · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} Home</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>Score Sheet</h1>
+    <div class="sub">{% if term %}{{ term.name }} · {{ term.session.name }}{% else %}No active term{% endif %}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  {% if not term %}
+    <div class="mobile-card">
+      <div class="empty"><h3>No active term</h3><p>Ask the school administrator to activate the current term. Score sheets appear here as soon as it is active.</p></div>
+    </div>
+  {% elif groups %}
+    <div class="section-title">
+      <h2>What class?</h2>
+      <span class="small muted">Only your classes</span>
+    </div>
+    <p class="small muted" style="margin:0 2px 12px">Tap the class you want. You will only ever see the classes and subjects allocated to you.</p>
+    {% for group in groups %}
+      <a class="assignment-card" href="/m/sheets/class/{{ group.classroom.pk }}/">
+        <div class="assignment-card-top">
+          <div>
+            <div class="subject">{{ group.classroom.display_name }}</div>
+            <div class="meta left">
+              {% for item in group.items %}{{ item.subject.name }}{% if not forloop.last %} · {% endif %}{% endfor %}
+            </div>
+          </div>
+          <span class="badge badge-info">{{ group.items|length }} subject{{ group.items|length|pluralize }}</span>
+        </div>
+        <div class="meta">
+          <span>{{ group.items.0.students }} student{{ group.items.0.students|pluralize }}</span>
+          <span>Choose class →</span>
+        </div>
+      </a>
+    {% endfor %}
+  {% elif teacher %}
+    <div class="mobile-card">
+      <div class="empty">
+        <h3>You have not chosen your classes yet</h3>
+        <p>Tick every class and subject you teach once. Your score sheets are created straight away, and only those classes will appear here.</p>
+        <a class="btn" href="/m/setup/">{% icon "check" size=15 %} Choose my classes and subjects</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="mobile-card">
+      <div class="empty">
+        <h3>Teacher record not linked</h3>
+        <p>Your account has no teacher record yet. Ask the school administrator to add you under Teachers, then sign in again.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if form_assignments %}
+    <div class="section-title">
+      <h2>My class folder{{ form_assignments|length|pluralize:"s" }}</h2>
+      <span class="small muted">Form teacher</span>
+    </div>
+    {% for assignment in form_assignments %}
+      <a class="assignment-card" href="/m/class/{{ assignment.classroom.pk }}/">
+        <div class="assignment-card-top">
+          <div>
+            <div class="subject">{{ assignment.classroom.display_name }}</div>
+            <div class="meta left">All subjects arrive here automatically</div>
+          </div>
+          <span class="badge badge-approved">Print reports</span>
+        </div>
+        <div class="meta"><span>Open folder, write remarks, print report cards</span><span>Open →</span></div>
+      </a>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

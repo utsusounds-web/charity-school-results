@@ -22,8 +22,10 @@
   </div>
 
   {% if teacher or staff_view %}
+    <a class="btn" href="/m/sheets/" style="width:100%;margin-bottom:14px">{% icon "sheets" size=16 %} Score Sheet — choose your class</a>
+
     <div class="section-title">
-      <h2>{% if staff_view %}Score sheets this term{% else %}My score sheets{% endif %}</h2>
+      <h2>{% if staff_view %}Score sheets this term{% else %}Continue{% endif %}</h2>
       <span class="small muted">{{ sheets|length }} sheet{{ sheets|length|pluralize }}</span>
     </div>
 

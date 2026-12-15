@@ -16,6 +16,9 @@
       <div class="empty"><h3>No active term</h3><p>Scores and results appear when a term is active.</p></div>
     </div>
   {% else %}
+    {% if may_write %}
+      <a class="btn" href="/m/class/{{ classroom.pk }}/print/" style="width:100%;margin-bottom:14px">{% icon "printer" size=16 %} Print report cards</a>
+    {% endif %}
     <div class="section-title">
       <h2>Subject folders</h2>
       <span class="small muted">{{ sheets|length }} subject{{ sheets|length|pluralize }}</span>

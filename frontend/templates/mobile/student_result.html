@@ -11,6 +11,9 @@
   </header>
 {% endblock %}
 {% block content %}
+  {% if may_write %}
+    <a class="btn" href="/m/class/{{ classroom.pk }}/student/{{ student.pk }}/print/" style="width:100%;margin-bottom:14px">{% icon "printer" size=16 %} Print report card</a>
+  {% endif %}
   <div class="mobile-card">
     <div class="head">
       <strong>Result summary</strong>

@@ -46,6 +46,9 @@
 }
 .toolbar-chips { display: flex; gap: 6px; }
 .toolbar-chips .chip { cursor: pointer; }
+.assessment-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+.assessment-tabs .chip { cursor: pointer; }
+.cat-hidden { display: none !important; }
 .score-table .th-max { display: block; font-size: .6rem; color: var(--muted); font-weight: 600; letter-spacing: 0; }
 .score-table .cell { min-width: 78px; text-align: center; }
 .score-table td.stu { position: sticky; left: 0; background: #fff; z-index: 2; box-shadow: 1px 0 0 var(--line); }

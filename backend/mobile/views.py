@@ -5,7 +5,9 @@ progressively enhanced with autosave + an IndexedDB write-ahead queue.
 """
 import json
 from functools import wraps
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from django.conf import settings
 from django.contrib import messages
@@ -34,7 +36,11 @@ from academics.models import (
 from api import serializers
 from audit.services import log
 from results.models import ResultSummary, SubjectResult
-from results.services import clean_remark, compute_summary, parse_attendance
+from reports.services import pdf_filename, render_report_pdf
+from results.services import (
+    clean_remark, compute_subject_result, compute_summary, parse_attendance,
+    recompute_positions, recompute_student,
+)
 from school.models import SchoolSettings
 from school.services import server_base_url
 from scoring.models import ScoreSheet
@@ -63,6 +69,95 @@ def _scope_sheets(request, term):
     if request.user.is_school_admin or request.user.can_review_results:
         return sheets
     return sheets.filter(assignment__teacher__user=request.user)
+
+
+def _my_score_sheet_groups(request, session, term):
+    """The classes this teacher teaches, grouped with her subjects for each.
+
+    This backs the daily "Score Sheet -> What class?" flow: a teacher only
+    ever sees the classes she was allocated at sign-up, and inside a class
+    only the subjects she teaches there.
+    """
+    if session is None or term is None:
+        return []
+    assignments = TeacherAssignment.objects.filter(session=session).select_related(
+        "classroom__school_class", "subject", "teacher__user"
+    )
+    if request.user.is_school_admin or request.user.can_review_results:
+        pass
+    else:
+        teacher = getattr(request.user, "teacher_profile", None)
+        if teacher is None:
+            return []
+        assignments = assignments.filter(teacher=teacher)
+    assignments = assignments.order_by(
+        "classroom__school_class__sort_order", "classroom__arm", "subject__name"
+    )
+    groups = {}
+    order = []
+    for assignment in assignments:
+        sheet, _created = get_or_create_sheet(assignment, term)
+        room = assignment.classroom
+        if room.pk not in groups:
+            groups[room.pk] = {"classroom": room, "items": []}
+            order.append(room.pk)
+        groups[room.pk]["items"].append(
+            {
+                "assignment": assignment,
+                "subject": assignment.subject,
+                "sheet": sheet,
+                "summary": serializers.sheet_summary(sheet),
+                "students": Enrollment.objects.filter(
+                    session=session, classroom=room
+                ).count(),
+            }
+        )
+    return [groups[pk] for pk in order]
+
+
+@login_required(login_url="/login/")
+def score_sheets(request):
+    """'What class?' — only the classes the signed-in teacher teaches."""
+    session, term = _active_term()
+    groups = _my_score_sheet_groups(request, session, term)
+    return render(
+        request,
+        "mobile/sheets.html",
+        {
+            "active": "scores",
+            "session": session,
+            "term": term,
+            "teacher": getattr(request.user, "teacher_profile", None),
+            "groups": groups,
+            "form_assignments": _form_teacher_classes(request.user, session)
+            if session is not None
+            else [],
+        },
+    )
+
+
+@login_required(login_url="/login/")
+def score_sheet_class(request, pk):
+    """Subjects this teacher teaches in one chosen class."""
+    session, term = _active_term()
+    classroom = get_object_or_404(Classroom.objects.select_related("school_class"), pk=pk)
+    groups = _my_score_sheet_groups(request, session, term)
+    group = next((item for item in groups if item["classroom"].pk == classroom.pk), None)
+    if group is None:
+        raise PermissionDenied("That class is not assigned to you, so it has no score sheet for you.")
+    if len(group["items"]) == 1:
+        return redirect(f"/m/sheet/{group['items'][0]['sheet'].pk}/")
+    return render(
+        request,
+        "mobile/sheet_class.html",
+        {
+            "active": "scores",
+            "session": session,
+            "term": term,
+            "classroom": classroom,
+            "items": group["items"],
+        },
+    )
 
 
 @login_required(login_url="/login/")
@@ -820,6 +915,135 @@ def form_student_sheet(request, pk, student_pk):
             "may_write": may_write,
         },
     )
+
+
+def _recompute_class(session, term, classroom):
+    """Refresh every result in one class from the scores teachers entered."""
+    links = list(
+        ClassSubject.objects.filter(classroom=classroom).select_related("subject")
+    )
+    enrollments = list(
+        Enrollment.objects.filter(session=session, classroom=classroom).select_related(
+            "student"
+        )
+    )
+    for enrollment in enrollments:
+        for link in links:
+            compute_subject_result(
+                enrollment.student, session, term, link.subject, classroom
+            )
+        compute_summary(enrollment.student, session, term, classroom)
+    recompute_positions(session, term, classroom)
+    return enrollments
+
+
+def _print_access(request, classroom, session):
+    _may_view, may_write = _class_access(request.user, classroom, session)
+    if not may_write:
+        raise PermissionDenied(
+            "Only the form teacher or an administrator can print report cards for this class."
+        )
+
+
+@login_required(login_url="/login/")
+def form_class_print(request, pk):
+    """Form teacher prints her class's report cards from her phone.
+
+    Scores are recalculated fresh from whatever subject teachers have saved
+    on the host, so printing never waits on the old submit/approve/publish
+    chain. Incomplete results are named on the confirmation page and marked
+    "Incomplete" on their cards.
+    """
+    session, term = _active_term()
+    classroom = get_object_or_404(Classroom.objects.select_related("school_class"), pk=pk)
+    _print_access(request, classroom, session)
+    if session is None or term is None:
+        messages.error(request, "No term is active yet, so there is nothing to print.")
+        return redirect(f"/m/class/{classroom.pk}/")
+    _recompute_class(session, term, classroom)
+    summaries = list(
+        ResultSummary.objects.filter(term=term, classroom=classroom)
+        .select_related("student", "session", "term__session", "classroom__school_class")
+        .order_by("position", "student__surname", "student__first_name")
+    )
+    if request.GET.get("download") == "1":
+        if not summaries:
+            messages.error(request, "No students are enrolled in this class yet.")
+            return redirect(f"/m/class/{classroom.pk}/")
+        buffer = BytesIO()
+        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+            for summary in summaries:
+                payload, _context = render_report_pdf(summary)
+                archive.writestr(pdf_filename(summary), payload)
+        log(
+            request.user,
+            "report.mobile_bulk_download",
+            detail={
+                "class": classroom.display_name,
+                "term": str(term),
+                "count": len(summaries),
+            },
+            request=request,
+        )
+        filename = f"ReportCards_{classroom.display_name}_{term.name}_{term.session.name}.zip"
+        response = HttpResponse(buffer.getvalue(), content_type="application/zip")
+        response["Content-Disposition"] = f'attachment; filename="{filename.replace(" ", "_")}"'
+        return response
+    incomplete = [
+        summary
+        for summary in summaries
+        if not (summary.subjects_offered and summary.subjects_complete >= summary.subjects_offered)
+    ]
+    return render(
+        request,
+        "mobile/class_print.html",
+        {
+            "active": "form",
+            "classroom": classroom,
+            "session": session,
+            "term": term,
+            "summaries": summaries,
+            "incomplete": incomplete,
+            "ready_count": len(summaries) - len(incomplete),
+        },
+    )
+
+
+@login_required(login_url="/login/")
+def form_student_print(request, pk, student_pk):
+    """Print one student's report card from the form teacher's folder."""
+    session, term = _active_term()
+    classroom = get_object_or_404(Classroom.objects.select_related("school_class"), pk=pk)
+    _print_access(request, classroom, session)
+    if session is None or term is None:
+        messages.error(request, "No term is active yet, so there is nothing to print.")
+        return redirect(f"/m/class/{classroom.pk}/")
+    enrollment = get_object_or_404(
+        Enrollment.objects.select_related("student"),
+        session=session,
+        classroom=classroom,
+        student_id=student_pk,
+    )
+    student = enrollment.student
+    recompute_student(student, session, term, classroom)
+    summary = get_object_or_404(
+        ResultSummary.objects.select_related(
+            "student", "session", "term__session", "classroom__school_class"
+        ),
+        student=student,
+        term=term,
+    )
+    payload, _context = render_report_pdf(summary)
+    log(
+        request.user,
+        "report.mobile_download",
+        detail={"student": summary.student.student_id, "term": str(term)},
+        request=request,
+    )
+    response = HttpResponse(payload, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{pdf_filename(summary)}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @login_required(login_url="/login/")

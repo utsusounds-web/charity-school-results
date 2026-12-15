@@ -70,7 +70,11 @@ def setup_wizard(request):
                         name=item["name"],
                         school_class=None,
                         subject=None,
-                        defaults={"max_score": item["max_score"], "sort_order": item["sort_order"]},
+                        defaults={
+                            "max_score": item["max_score"],
+                            "sort_order": item["sort_order"],
+                            "is_compulsory": item.get("is_compulsory", True),
+                        },
                     )
             log(admin, "school.configured", obj=school, detail={"admin": admin.username})
         login(request, admin)
