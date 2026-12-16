@@ -341,6 +341,11 @@ class HelpAndDashboardTests(BaseSchoolTest):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Getting started")
         self.assertContains(response, "record sheet")
+        self.assertContains(response, "How to Use")
+        self.assertContains(response, "Import patterned results")
+        self.assertContains(response, "sporting houses")
+        self.assertContains(response, "Sharing the link")
+        self.assertContains(response, "Form teachers")
 
     def test_dashboard_shows_setup_checklist_until_complete(self):
         self.client.force_login(self.admin)
@@ -354,6 +359,9 @@ class HelpAndDashboardTests(BaseSchoolTest):
         self.client.force_login(self.teacher.user)
         help_page = self.client.get("/m/help/")
         self.assertEqual(help_page.status_code, 200)
+        self.assertContains(help_page, "Score Sheet")
+        self.assertContains(help_page, "Import patterned results")
+        self.assertContains(help_page, "My Class")
 
         manifest = self.client.get("/m/manifest.webmanifest")
         payload = manifest.json()

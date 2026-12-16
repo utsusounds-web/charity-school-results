@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% load ui %}
-{% block title %}Help &amp; guide · {{ school.name }}{% endblock %}
-{% block page_title %}Help &amp; guide{% endblock %}
-{% block crumbs %}System · Help{% endblock %}
+{% block title %}How to Use · {{ school.name }}{% endblock %}
+{% block page_title %}How to Use{% endblock %}
+{% block crumbs %}System · How to Use{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>How {{ app_name }} works</h1>
-    <p>A short, practical guide. Nothing here needs the internet.</p>
+    <h1>How to Use {{ app_name }}</h1>
+    <p>One school computer is the host/server. Teachers’ phones and laptops are clients on the same school Wi-Fi. Nothing here needs the internet.</p>
   </div>
   <div class="btn-row">
     <button class="btn btn-outline" type="button" id="restart-tour">{% icon "help" %} Replay the tour</button>
@@ -16,100 +16,168 @@
 
 <div class="help-layout">
   <nav class="card card-pad help-nav">
-    <a href="#start">Getting started</a>
-    <a href="#students">Students</a>
-    <a href="#teachers">Teachers</a>
-    <a href="#allocate">Class, subject and record sheet</a>
-    <a href="#scores">Entering scores</a>
-    <a href="#review">Review, approve, publish</a>
-    <a href="#reports">Report cards</a>
+    <a href="#start">Getting started (admin)</a>
+    <a href="#students">Students: age, photo &amp; house</a>
+    <a href="#teachers">Teacher accounts</a>
+    <a href="#classes">Classes, subjects &amp; houses</a>
+    <a href="#phones-scores">Teachers entering scores</a>
+    <a href="#import">Import patterned results (Excel)</a>
+    <a href="#form-teacher">Form teachers</a>
+    <a href="#review">Review, approve &amp; publish</a>
+    <a href="#reports">Report cards &amp; printing</a>
+    <a href="#sharing">Sharing the link &amp; QR code</a>
     <a href="#backup">Backup and recovery</a>
-    <a href="#phones">Phones and certificates</a>
+    <a href="#troubleshooting">Troubleshooting</a>
     <a href="#security">Keeping data safe</a>
   </nav>
 
   <div class="stack">
     <section class="card card-pad" id="start">
-      <h2><span class="step-dot">1</span> Getting started, in order</h2>
+      <h2><span class="step-dot">1</span> Getting started, in order (administrator)</h2>
+      <p class="small muted">The school details and crest from the school website are already built into this app. You only complete the basics below that a website cannot know.</p>
       <ol class="help-list">
-        <li><strong>School profile.</strong> <a href="/settings/">Settings</a> holds the name, address, motto and logo used on report cards. Add several logos and switch between them whenever you like.</li>
-        <li><strong>Session and term.</strong> <a href="/academics/sessions/">Sessions &amp; terms</a> must have exactly one active session and one active term. Scores belong to a term; nothing can be entered without one.</li>
-        <li><strong>Classes and subjects.</strong> Under <a href="/academics/classes/">Classes &amp; arms</a> create the arms (JSS 1A, JSS 1B…). Under <a href="/academics/subjects/">Subjects</a> create subjects and attach each subject to every class that offers it.</li>
-        <li><strong>Students.</strong> Use <a href="/students/add-many/">Add many students</a> for a whole class in one page, or import an Excel sheet. IDs are generated automatically.</li>
-        <li><strong>Teachers.</strong> Use <a href="/teachers/add-many/">Add many teachers</a>. Temporary passwords appear once — print or download them and hand them out privately. Or turn on teacher sign-up under <a href="/settings/#signup">Settings → Teacher sign-up</a> and give staff the one-time school code.</li>
-        <li><strong>Allocate.</strong> In <a href="/academics/assignments/">Teacher allocations</a> give each teacher a class and subject, or let the teacher tick everything she teaches on one screen at <span class="code">/m/setup/</span>. A record sheet is created for every tick immediately.</li>
-        <li><strong>Form teachers.</strong> On <a href="/academics/classes/">Classes &amp; arms</a>, set the form teacher of each arm or press <em>New class code</em> and give it to the teacher. She then sees a class folder containing every subject's results and writes only the attendance and the two remarks.</li>
+        <li><strong>Session and term.</strong> <a href="/academics/sessions/">Sessions &amp; terms</a> must have exactly one active session and one active term. Scores belong to a term; teachers cannot enter scores without one.</li>
+        <li><strong>Classes.</strong> Nursery 1 to SS 3 are already created. Under <a href="/academics/classes/">Classes &amp; arms</a> add an arm where needed (for example JSS 1A, JSS 1B) and set each class’s form teacher or create its class code there.</li>
+        <li><strong>Subjects.</strong> Under <a href="/academics/subjects/">Subjects</a> create subjects and attach each subject to every class that offers it.</li>
+        <li><strong>Houses.</strong> Under <a href="/academics/houses/">Houses</a> define the sporting houses (Grace House, Praise House…) and pick a colour for each. See section 4.</li>
+        <li><strong>Students.</strong> Add them under <a href="/students/add-many/">Add many students</a>, one at a time, or by Excel import — section 2.</li>
+        <li><strong>Teachers.</strong> Create accounts under <a href="/teachers/add-many/">Add many teachers</a>, or turn on teacher sign-up in <a href="/settings/">Settings → Teacher sign-up</a> and give teachers the one-time school code privately.</li>
+        <li><strong>Allocations.</strong> In <a href="/academics/assignments/">Teacher allocations</a> give each teacher a class and subject — or let the teacher tick everything she teaches once on her phone (<span class="code">/m/setup/</span>). A record sheet is created for every tick immediately.</li>
       </ol>
+      <p class="small">School name, contacts, motto, principal and crest can be changed any time in <a href="/settings/">Settings</a> — they already match the school website.</p>
     </section>
 
     <section class="card card-pad" id="students">
-      <h2><span class="step-dot">2</span> Students</h2>
-      <p><strong>One at a time:</strong> <a href="/students/add/">Register student</a>. Use this for a mid-term admission.</p>
-      <p><strong>A whole class:</strong> <a href="/students/add-many/">Add many students</a>. Choose the class once, type one line per student, add more lines as needed. Valid rows are saved; bad rows are listed and skipped so you can fix and resubmit them.</p>
-      <p><strong>From a file:</strong> <a href="/students/import/">Import Excel</a> shows a preview and skips duplicates instead of overwriting them. Download the template first.</p>
-      <p><strong>Promotion:</strong> <a href="/students/promote/">Promote a class</a> keeps every old result and records the history. Never delete students to "clean up" — mark them transferred or withdrawn instead.</p>
+      <h2><span class="step-dot">2</span> Students — age, photo and house</h2>
+      <p><strong>One at a time:</strong> <a href="/students/add/">Register student</a> — use this for a mid-term admission.</p>
+      <p><strong>A whole class:</strong> <a href="/students/add-many/">Add many students</a>. Choose the class once, type one student per row. Valid rows are saved; bad rows are listed so only those need re-entering.</p>
+      <p><strong>From Excel:</strong> <a href="/students/import/">Import Excel</a> (download the template first). It shows a preview and skips duplicates instead of overwriting them. The optional <strong>House</strong> column assigns the sporting house.</p>
+      <ul class="help-list">
+        <li><strong>Date of birth</strong> on the student form produces the student’s <strong>age</strong>, shown beside the name on score sheets, class lists and the report card.</li>
+        <li><strong>Photo</strong> on the student form appears on score sheets, the class folder and the printed report card. Without a photo, the student’s initials are shown.</li>
+        <li><strong>Sporting house</strong> is chosen on the same form; its colour follows the student everywhere.</li>
+        <li>People’s names are written in CAPITAL letters throughout the app.</li>
+        <li><strong>Promotion:</strong> <a href="/students/promote/">Promote a class</a> keeps every old result and records the history. Never delete students to “clean up” — mark them transferred or withdrawn instead.</li>
+      </ul>
     </section>
 
     <section class="card card-pad" id="teachers">
-      <h2><span class="step-dot">3</span> Teachers</h2>
-      <p><a href="/teachers/add-many/">Add many teachers</a> creates a username (<span class="code">ada.okafor</span>) and a temporary password for each person. The password is displayed once; the database stores only a salted hash.</p>
-      <p>A teacher who forgets a password can be reset individually from the <a href="/teachers/">teacher list</a>. Disable a teacher's account by unticking <em>Active</em> on their record — their history stays intact.</p>
+      <h2><span class="step-dot">3</span> Teacher accounts</h2>
+      <p><a href="/teachers/add-many/">Add many teachers</a> creates a username (<span class="code">ada.okafor</span>) and a temporary password for each person. The password is displayed once — print or download it and hand it out privately. The database stores only a salted hash.</p>
+      <p>Or let teachers create their own account: in <a href="/settings/">Settings → Teacher sign-up</a> create the school code (shown once), give it privately to teachers, and share the join link from <a href="/connect/">Teacher connection</a>. A teacher opens the link on the school Wi-Fi, taps <strong>New teacher? Create your account</strong>, types the code, then ticks every class and subject she teaches. A form teacher also types her class code on that same setup screen.</p>
+      <p>A forgotten password can be reset from the <a href="/teachers/">teacher list</a>. Disable a teacher by unticking <em>Active</em> — their history stays intact. Every person must use their own login; never share the administrator account.</p>
     </section>
 
-    <section class="card card-pad" id="allocate">
-      <h2><span class="step-dot">4</span> Class, subject and the record sheet</h2>
-      <p>One class and subject has exactly one teacher per session. When the allocation is made — by an administrator or by the teacher on their phone — the system creates that teacher's score sheet for the active term straight away.</p>
+    <section class="card card-pad" id="classes">
+      <h2><span class="step-dot">4</span> Classes, subjects, houses &amp; allocations</h2>
       <ul class="help-list">
-        <li><strong>On the phone:</strong> the teacher opens <strong>My classes</strong>, picks the class and subject, and lands on the sheet.</li>
-        <li><strong>On paper:</strong> the same sheet can be printed from its page with <strong>Print record sheet</strong>. It lists every student and every assessment column, with scores already entered pre-filled.</li>
-        <li><strong>If a subject is missing,</strong> add it to the class under <a href="/academics/subjects/">Subjects</a> first.</li>
+        <li>One class and subject has exactly <strong>one teacher per session</strong>. When the allocation is made — by the admin or by the teacher ticking it on her phone — her score sheet for the active term is created straight away.</li>
+        <li><strong>Houses:</strong> <a href="/academics/houses/">Academics → Houses</a> is where the admin says how many sporting houses the school has and sets each house’s name and colour. A house with students cannot be deleted; move the students first. Houses can also be created from the House column of an import, then recoloured here.</li>
+        <li><strong>If a subject is missing</strong> from a teacher’s list, attach it to the class under <a href="/academics/subjects/">Subjects</a> first.</li>
+        <li><strong>Form teacher per class:</strong> set it on <a href="/academics/classes/">Classes &amp; arms</a>, or press <em>New class code</em> and give the code to the teacher for her phone setup screen.</li>
       </ul>
-      <p class="small muted">An allocation that already has score sheets cannot be removed, because that would hide entered scores. If a teacher must change mid-term, take a backup and contact Storytellers Nigeria before making changes.</p>
+      <p class="small muted">An allocation that already has score sheets cannot simply be removed, because that would hide entered scores. Take a backup before changing allocations mid-term.</p>
     </section>
 
-    <section class="card card-pad" id="scores">
-      <h2><span class="step-dot">5</span> Entering scores</h2>
-      <p>Teachers sign in at <span class="code">/m/</span> on a phone. Every box saves to the server and shows a blue tick only after the server confirms it. If the phone loses Wi-Fi, entries queue on the phone and sync when it returns — nothing typed is thrown away.</p>
-      <p>A blank is missing, never zero. Use the <em>Excused / N/A</em> switch for a student who did not sit an assessment. Two people editing the same cell cannot silently overwrite each other; the second save is reported as a conflict.</p>
-      <p>Assessment columns and their maximum marks live in <a href="/assessments/">Assessments</a>. Change them before scores are entered, not after.</p>
+    <section class="card card-pad" id="phones-scores">
+      <h2><span class="step-dot">5</span> Teachers entering scores on phones</h2>
+      <p>This is the everyday routine. The teacher signs in at <span class="code">/m/</span> on her phone (same portal as the form teacher portal — see section 7) and taps <strong>Score Sheet</strong> at the bottom:</p>
+      <ol class="help-list">
+        <li><strong>“What class?”</strong> — only the classes allocated to that teacher appear.</li>
+        <li>Tap the class, then tap her <strong>subject</strong> in that class (if she has only one subject in the class, the sheet opens straight away).</li>
+        <li><strong>All the names for that class appear automatically</strong> from the host — with photo or initials, age and house colour. The teacher never types names.</li>
+        <li>Use the <strong>assessment tabs</strong> at the top (First CA, Second CA, Classwork, Project, Examination) as each assessment happens through the term, and type each score next to the student. It autosaves to the host about a second later and goes straight into that student’s result. There is no Submit step.</li>
+        <li>A blank is <strong>missing, never zero</strong>. Use the <em>Excused / N/A</em> toggle for a student who did not sit an assessment.</li>
+      </ol>
+      <p>On paper first? Tap <strong>Print record sheet</strong> on the sheet — it lists every student and assessment, pre-filled with what is already entered — then type the paper scores in later. Assessment names and maximum marks live in <a href="/assessments/">Assessments</a>; change them before scores are entered, not after.</p>
+    </section>
+
+    <section class="card card-pad" id="import">
+      <h2><span class="step-dot">6</span> Import patterned results (Excel paste or upload)</h2>
+      <p>For a result already patterned in Excel, the teacher does not re-type it. On her own score sheet she taps <strong>Import patterned results</strong> and either:</p>
+      <ul class="help-list">
+        <li><strong>Pastes</strong> rows copied from Excel (tab-separated), or</li>
+        <li><strong>Uploads</strong> an <span class="code">.xlsx</span> or <span class="code">.csv</span> file.</li>
+      </ul>
+      <p>Pattern for one subject (headings row optional, second row onwards is students):</p>
+      <p class="code" style="overflow-x:auto;white-space:nowrap">Student Name ⇥ House ⇥ First CA ⇥ Second CA ⇥ Classwork ⇥ Project ⇥ Examination</p>
+      <ul class="help-list">
+        <li>Leave a score cell <strong>blank to skip it</strong> — continue later from where you stopped.</li>
+        <li>A house name in the pattern <strong>assigns that student to the house</strong> (created if new; set its colour under Houses).</li>
+        <li>Names must match the class enrolment on the host. Anything unmatched or out of range is <strong>reported by name</strong>, never silently dropped, and saved scores appear in each student’s result immediately.</li>
+        <li>Only the teacher who owns the sheet can import into it, and only while it is editable.</li>
+      </ul>
+    </section>
+
+    <section class="card card-pad" id="form-teacher">
+      <h2><span class="step-dot">7</span> Form teachers — same portal, extra features</h2>
+      <p>There is no separate login and nothing to switch. A form teacher signs in once and sees <strong>everything a normal teacher sees</strong> (her own score sheets, import, autosave) <strong>plus</strong> a <strong>My Class</strong> tab and section for each class she forms.</p>
+      <ul class="help-list">
+        <li>Open <strong>My Class → the class folder</strong>: every subject teacher’s scores arrive there automatically as they save them. She never edits another teacher’s scores.</li>
+        <li>Open a student to write <strong>attendance (days present / total days)</strong>, the <strong>form teacher’s remark</strong> and the <strong>principal’s remark</strong> — they autosave like scores.</li>
+        <li>When the time is right, tap <strong>Print report cards</strong> at the top of the folder to download the whole class (one PDF per student), or open a student and tap <strong>Print report card</strong> for one student. Incomplete students are named first and marked “Incomplete” on their cards.</li>
+        <li>If she also teaches a subject in the class, she enters those scores from the normal Score Sheet side, exactly like any teacher.</li>
+      </ul>
     </section>
 
     <section class="card card-pad" id="review">
-      <h2><span class="step-dot">6</span> Review, approve, publish</h2>
-      <p>A sheet moves Draft → Submitted → Under review → Approved → Published → Locked. The examination officer can return a sheet with a written reason; the teacher is then allowed to correct it, and every action is kept in the history.</p>
-      <p>Publishing makes report cards official for the term. After publishing, sheets are locked by default.</p>
+      <h2><span class="step-dot">8</span> Review, approve &amp; publish (desktop oversight)</h2>
+      <p>Phone scores are saved to the host immediately. On the desktop, an examinations officer can still oversee the term under <a href="/results/">Result review</a> and <a href="/score-sheets/">Score sheets</a>: sheets move Draft → Submitted → Under review → Approved → Published → Locked, and a sheet can be returned with a written reason for correction. Every action is kept in the history.</p>
+      <p>Publishing makes results official and locks the sheets. The form teacher’s phone printing (section 7) does not wait for publishing — use whichever path the school has chosen; don’t do both for the same cards.</p>
     </section>
 
     <section class="card card-pad" id="reports">
-      <h2><span class="step-dot">7</span> Report cards</h2>
-      <p>Only published results can be downloaded. Open <a href="/reports/">Report cards</a>, choose the term and class, then download a single PDF or the whole class as a ZIP. Remarks can be added in bulk from the same area.</p>
-      <p>Whether class position and attendance are printed is controlled in <a href="/settings/">Settings</a>.</p>
+      <h2><span class="step-dot">9</span> Report cards &amp; printing</h2>
+      <ul class="help-list">
+        <li><strong>From a phone (form teacher):</strong> My Class folder → <strong>Print report cards</strong> (whole class ZIP) or one student → <strong>Print report card</strong>. Ready at any time; incomplete subjects are marked.</li>
+        <li><strong>From the desktop:</strong> <a href="/reports/">Report cards</a> downloads only <em>published</em> results — choose term and class, then one PDF or the class ZIP. Remarks can also be edited in bulk there.</li>
+        <li>Cards show the crest, photo, age, sporting house, attendance, remarks and — if enabled in <a href="/settings/">Settings</a> — position. Keep the printed cards safe; they are private to the student and family.</li>
+      </ul>
+    </section>
+
+    <section class="card card-pad" id="sharing">
+      <h2><span class="step-dot">10</span> Sharing the link &amp; connecting phones</h2>
+      <p><a href="/connect/">Teacher connection</a> is the one place to share access:</p>
+      <ul class="help-list">
+        <li><strong>QR code</strong> — teachers nearby scan it with a phone camera while on the school Wi-Fi. Download and print it for the staff room if you like.</li>
+        <li><strong>Copy link / Share / WhatsApp</strong> buttons send the join link (direct to teacher sign-up when sign-up is on). The link only works inside the school network — proximity is the security.</li>
+        <li><strong>Numeric IP link + QR</strong> — use this when the school name does not open on a phone.</li>
+        <li><strong>First-connection certificate:</strong> HTTPS uses the school’s own certificate authority. A phone warning once is expected — follow the Android/iPhone steps on the Connection page once per phone. A QR code opens the address; it cannot install that trust by itself.</li>
+        <li>Teachers can add the portal to their home screen from the browser menu; scores keep queueing on the phone if Wi-Fi drops and sync when it returns.</li>
+      </ul>
     </section>
 
     <section class="card card-pad" id="backup">
-      <h2><span class="step-dot">8</span> Backup and recovery</h2>
-      <p><a href="/backups/">Backup &amp; recovery</a> writes a verified ZIP (database dump, school files and a checksum file) and keeps the most recent copies. A daily backup runs automatically at 8:00 pm.</p>
-      <p>Restoring always makes a safety backup of the current data first. Keep a copy of the backup folder on a removable drive — a backup on the same computer does not survive a theft or a failed disk.</p>
+      <h2><span class="step-dot">11</span> Backup and recovery</h2>
+      <p><a href="/backups/">Backup &amp; recovery</a> writes a verified ZIP (database dump, school files and a checksum file); a daily backup runs automatically at 8:00 pm. Restoring always makes a safety backup of the current data first. Keep a copy of the backup folder on a removable drive off this computer — a backup on the same machine does not survive theft or a failed disk.</p>
     </section>
 
-    <section class="card card-pad" id="phones">
-      <h2><span class="step-dot">9</span> Phones and certificates</h2>
-      <p><a href="/connect/">LAN &amp; QR code</a> shows the address and a QR code. The QR code only opens the portal — it cannot install the school's security certificate. If a phone warns that the connection is not private, follow the certificate steps on that page once per phone.</p>
+    <section class="card card-pad" id="troubleshooting">
+      <h2><span class="step-dot">12</span> Troubleshooting — where to look</h2>
+      <ul class="help-list">
+        <li><strong>Phone cannot connect:</strong> confirm school Wi-Fi (not mobile data), then try the numeric IP link from <a href="/connect/">Teacher connection</a>, then check the firewall rule / restart the server from the Windows control panel.</li>
+        <li><strong>“Connection is not private”:</strong> one-time certificate install per phone — steps under <a href="/connect/">Trust the certificate</a>.</li>
+        <li><strong>Subject missing or “taken by” another teacher:</strong> subjects must be attached to the class, and each class-subject has one teacher per session — <a href="/academics/assignments/">Teacher allocations</a>.</li>
+        <li><strong>Score will not save:</strong> check the save state at the bottom of the sheet. Offline entries queue on the phone (yellow banner) and sync when the server is reachable; open <span class="code">/m/pending/</span> to see anything waiting. Don’t clear browser data on a shared phone.</li>
+        <li><strong>Imported name not found:</strong> the pattern name must match the enrolled student’s name on the host. Fix the student record or the pattern spelling, then import again — blank/failed cells were skipped, nothing was overwritten.</li>
+        <li><strong>Wrong score typed:</strong> open the same sheet and correct it while it is editable; every change is recorded in the <a href="/activity/">activity log</a>.</li>
+        <li><strong>No term active:</strong> <a href="/academics/sessions/">Sessions &amp; terms</a> — exactly one active term at a time.</li>
+      </ul>
     </section>
 
     <section class="card card-pad" id="security">
-      <h2><span class="step-dot">10</span> Keeping data safe</h2>
+      <h2><span class="step-dot">13</span> Keeping data safe</h2>
       <ul class="help-list">
-        <li>Every person has their own login. Never share the administrator account.</li>
-        <li>The database listens on the server computer only; teacher phones reach the portal, never PostgreSQL.</li>
-        <li>Sign out on shared phones. Clearing the browser removes unsent drafts.</li>
-        <li>The activity log records sign-ins, edits, approvals and restores. Use it when a score looks wrong.</li>
-        <li>If the server computer is lost or stolen, change passwords after restoring on a new machine.</li>
+        <li>Every person has their own login. Never share the administrator account, and keep the teacher sign-up code and class codes private — they are shown only once.</li>
+        <li>The database listens on the server computer only; phones reach the portal, never PostgreSQL directly.</li>
+        <li>Sign out on shared phones, and clear offline page copies under <span class="code">/m/pending/</span> when finished.</li>
+        <li>The activity log records sign-ins, edits, approvals, printing and restores — use it when a score looks wrong.</li>
+        <li>If the server computer is lost or stolen, restore the latest backup on a new machine and change passwords.</li>
       </ul>
     </section>
 
     <div class="alert alert-info">
-      Teachers have the same guide inside the phone portal under <strong>Help</strong>. The administrator guide and troubleshooting notes are in the <span class="code">documentation</span> folder next to the program.
+      Teachers have the phone version of this guide inside the portal under <a href="/m/help/">How to use</a> on their phone. The full administrator and troubleshooting notes also live in the <span class="code">documentation</span> folder next to the program.
     </div>
   </div>
 </div>

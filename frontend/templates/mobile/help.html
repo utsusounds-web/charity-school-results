@@ -1,45 +1,75 @@
 {% extends "mobile/base.html" %}{% load ui %}
-{% block title %}How to use · {{ school.name }}{% endblock %}
+{% block title %}How to Use · {{ school.name }}{% endblock %}
 {% block top %}
   <header class="mobile-top">
     <div class="row">
-      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} My sheets</a>
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} Home</a>
       <span class="pill-online" data-net-pill>Online</span>
     </div>
-    <h1>How to use {{ app_short }}</h1>
+    <h1>How to Use {{ app_short }}</h1>
     <div class="sub">Everything a teacher needs, in order</div>
   </header>
 {% endblock %}
 {% block content %}
   <div class="mobile-card">
-    <div class="head"><strong>Your first five steps</strong></div>
+    <div class="head"><strong>First time: join and choose your subjects</strong></div>
     <div class="notepad">
       <ol class="help-steps">
-        <li><strong>Sign in — or create your account.</strong> If sign-up is on, tap <em>New teacher? Create your account</em> and type the school sign-up code. Otherwise use the username and temporary password the school gave you, then change it under <a href="/m/profile/">Account</a>.</li>
-        <li><strong>Choose everything you teach.</strong> Open <a href="/m/setup/">Choose my subjects</a>, tick every class and subject you teach, and press <em>Save and open my sheets</em>. One record sheet is created for each tick at once.</li>
-        <li><strong>Tap <a href="/m/sheets/">Score Sheet</a> and choose your class.</strong> Only the classes and subjects allocated to you appear. Tap a subject and every student's name shows with a score box.</li>
-        <li><strong>Enter each student's score.</strong> Type in the box — it saves to the school computer by itself about a second later and goes straight into that student's result. Use the assessment tabs at the top of the sheet (First CA, Second CA, Classwork, Project, Examination) as each assessment happens through the term. Blank is not zero — a blank stays missing until you fill it.</li>
-        <li><strong>That's it.</strong> There is no submit step for you to remember. Your saved scores are already on the host for the form teacher to see.</li>
+        <li><strong>Connect to the school Wi-Fi</strong> (not mobile data), then open the link or scan the QR code the administrator shared with you.</li>
+        <li><strong>Create your account.</strong> If sign-up is on, tap <em>New teacher? Create your account</em> and type the school sign-up code the administrator gave you privately. Otherwise sign in with the username and password the school gave you, then change the password under <a href="/m/profile/">Account</a>.</li>
+        <li><strong>Choose everything you teach.</strong> Tick every class and subject you teach (add one class/subject at a time from <a href="/m/classes/">My classes</a> if you prefer), and press <em>Save and open my sheets</em>. If you are a form teacher, also tick <em>Yes, I am the form teacher</em>, choose your class and type the class code.</li>
       </ol>
     </div>
   </div>
 
   <div class="mobile-card">
-    <div class="head"><strong>If you are a form teacher</strong></div>
+    <div class="head"><strong>Entering scores — Score Sheet → class → subject → names</strong></div>
     <div class="notepad">
-      <p>On the subject screen tick <em>Yes, I am the form teacher</em>, choose your class and type the class code from the administrator. You then get a class folder instead of only individual sheets.</p>
-      <p class="small muted">Every subject teacher's scores arrive in the folder by themselves. Open a student to see the result sheet, then write the days present, the form teacher's remark and the principal's remark. You never edit another teacher's scores.</p>
-      <p class="small muted">When the time is right, tap <strong>Print report cards</strong> at the top of the folder to print the whole class, or open a student and tap <strong>Print report card</strong> for one student.</p>
-      <a class="btn btn-outline btn-sm" href="/m/class/">{% icon "layers" size=15 %} My class folders</a>
+      <ol class="help-steps">
+        <li>Tap <strong>Score Sheet</strong> at the bottom of the screen.</li>
+        <li>It asks <strong>“What class?”</strong> — only your classes appear. Tap the class (for example JS1).</li>
+        <li>Tap your <strong>subject</strong> in that class. <strong>All the student names for that class appear automatically</strong> from the school computer — with photo or initials, age, and house colour. You never type names.</li>
+        <li>Use the <strong>assessment tabs</strong> at the top of the sheet — First CA, Second CA, Classwork, Project, Examination — as each assessment happens through the term.</li>
+        <li>Type each score next to the student. It <strong>saves automatically to the host</strong> about a second later and goes straight into that student’s result. There is no Submit button. A blank means <em>missing</em>, never zero; use <em>Excused / N/A</em> for a student who did not sit that assessment.</li>
+      </ol>
+      <p class="small muted">Need them on paper first? Tap <strong>Print record sheet</strong> on the sheet, mark the paper, then type the scores in later.</p>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>Import patterned results from Excel</strong></div>
+    <div class="notepad">
+      <ol class="help-steps">
+        <li>Open your score sheet and tap <strong>Import patterned results</strong>.</li>
+        <li><strong>Paste</strong> rows copied from Excel, or <strong>upload</strong> an <span class="code">.xlsx</span>/<span class="code">.csv</span> file.</li>
+        <li>Pattern, one row per student (headings row optional):</li>
+      </ol>
+      <p class="code" style="overflow-x:auto;white-space:nowrap">Student Name ⇥ House ⇥ First CA ⇥ Second CA ⇥ Classwork ⇥ Project ⇥ Examination</p>
+      <ul class="help-steps" style="margin-top:8px">
+        <li>Leave a cell blank to skip it — continue later from where you stopped.</li>
+        <li>A house name in the pattern assigns that student to the house, and its colour shows everywhere.</li>
+        <li>Names that do not match this class, or scores outside the maximum, are reported to you — nothing is silently overwritten.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="mobile-card">
+    <div class="head"><strong>If you are a form teacher — same portal, extra features</strong></div>
+    <div class="notepad">
+      <p>You do not switch accounts or modes. Your portal has <strong>everything a normal teacher has</strong> — Score Sheet entry and import work exactly the same — <strong>plus</strong> the <strong>My Class</strong> tab/section (at the bottom and on Home).</p>
+      <ol class="help-steps">
+        <li>Open <strong>My Class → your class folder</strong>. Every subject teacher’s scores arrive there automatically as they save them. You never edit another teacher’s scores.</li>
+        <li>Open a student to write <strong>days present / total days</strong>, the <strong>form teacher’s remark</strong> and the <strong>principal’s remark</strong>. They autosave like scores.</li>
+        <li>When the time is right, tap <strong>Print report cards</strong> at the top of the folder for the whole class, or open one student and tap <strong>Print report card</strong>. Students with missing subjects are named first and marked “Incomplete”.</li>
+      </ol>
     </div>
   </div>
 
   <div class="mobile-card">
     <div class="head"><strong>Your work saves itself</strong></div>
     <div class="notepad">
-      <p>Scores, attendance and remarks save about a second after you stop typing — there is no Save button to remember. Each change is written to this phone first, then sent to the school server, and only marked <em>Saved</em> after the server confirms it.</p>
-      <p class="small muted">If the Wi-Fi drops or the server stops, keep working. Your entries stay on the phone, the top bar turns yellow, and they sync automatically as soon as the server is reachable. You can close the app and come back later. Open <a href="/m/pending/">Pending</a> to see anything still waiting.</p>
-      <p class="small muted">The phone also keeps a copy of pages you opened, so you can reopen your sheet while the server is down. Do not clear browser data; on a shared phone use <em>Clear offline page copies</em> under Pending when you finish.</p>
+      <p>Scores, attendance and remarks save about a second after you stop typing. Each change is kept on this phone first, then sent to the school server, and only marked <em>Saved</em> after the server confirms it.</p>
+      <p class="small muted">If Wi-Fi drops or the server stops, keep working: entries stay on the phone, the banner turns yellow, and everything syncs automatically when the server is reachable again (banner turns blue). The “Continue” queue card on Home links to <a href="/m/pending/">Pending</a> if anything is still waiting. On a shared phone, use <em>Clear offline page copies</em> there when you finish, and do not clear browser data mid-work.</p>
     </div>
   </div>
 
@@ -47,48 +77,36 @@
     <div class="head"><strong>Common questions</strong></div>
     <div class="notepad">
       <details open>
-        <summary>What if the subject I teach is not listed?</summary>
-        <p>Ask the administrator to add it to the class under <em>Subjects</em>. It then appears in your list.</p>
+        <summary>My class or subject is not listed</summary>
+        <p>Ask the administrator to add the subject to the class and allocate it to you (or choose it again under <a href="/m/setup/">Choose my subjects</a> if it appears now).</p>
       </details>
       <details>
-        <summary>A class says "taken by" another teacher</summary>
+        <summary>It says a subject is “taken by” another teacher</summary>
         <p>Each class and subject has exactly one teacher per session. If the allocation is wrong, ask the administrator to change it.</p>
       </details>
       <details>
-        <summary>What happens when my phone loses the network?</summary>
-        <p>Keep working. Your entries are saved on the phone, the banner at the top turns yellow, and everything is sent automatically once the school network returns — even if the server was off for hours. Do not clear the browser data on a shared phone.</p>
+        <summary>What do the photo, age and house colour mean?</summary>
+        <p>They come from the student record on the school server. If a photo, date of birth or house is wrong or missing, ask the administrator to update the student record — it then shows correctly everywhere.</p>
       </details>
       <details>
-        <summary>The server is down. Is my work lost?</summary>
-        <p>No. Anything you typed stays on this phone and retries by itself. After the administrator starts the server again, open the app and leave it open for a moment; the yellow banner turns blue when everything is confirmed. Check <a href="/m/pending/">Pending</a> if something needs attention.</p>
-      </details>
-      <details>
-        <summary>Can I write scores on paper first?</summary>
-        <p>Yes. Open any sheet and tap <strong>Print record sheet</strong>. The PDF lists every student and each assessment column, and you can type the paper results into the phone later.</p>
+        <summary>I typed a wrong score</summary>
+        <p>Open the same score sheet, correct it, and it saves over the old score on the host. Every change is recorded.</p>
       </details>
       <details>
         <summary>The phone warns that the connection is not private</summary>
-        <p>That is the school's own security certificate. Ask the administrator for the one-time setup; a QR code cannot install trust by itself.</p>
+        <p>That is the school’s own security certificate, installed once per phone. Ask the administrator for the certificate steps (Connection page); scanning a QR code alone cannot install that trust.</p>
       </details>
       <details>
-        <summary>I made a mistake in a score</summary>
-        <p>Open the same score sheet, correct the score and it saves over the old one on the host. Every change is recorded.</p>
-      </details>
-      <details>
-        <summary>Can I take one class and subject only?</summary>
-        <p>Yes. Open <a href="/m/classes/">My classes</a>, choose the class and subject, and the record sheet opens. <em>Choose my subjects</em> is faster when you teach several.</p>
-      </details>
-      <details>
-        <summary>Where is the principal's remark written?</summary>
-        <p>On the student's result sheet inside the class folder, together with the form teacher's remark and attendance. Only the form teacher or an administrator can save them.</p>
+        <summary>Where is the principal’s remark?</summary>
+        <p>On the student’s result page inside your class folder, with attendance and the form teacher’s remark. Only the form teacher or an administrator can save them.</p>
       </details>
     </div>
   </div>
 
   <div class="mobile-card">
     <div class="notepad">
-      <a class="btn" href="/m/setup/" style="width:100%">{% icon "book" size=16 %} Choose my subjects</a>
-      <a class="btn btn-outline" href="/m/classes/" style="width:100%;margin-top:8px">{% icon "book" size=16 %} Take one class and subject</a>
+      <a class="btn" href="/m/sheets/" style="width:100%">{% icon "sheets" size=16 %} Go to Score Sheet</a>
+      <a class="btn btn-outline" href="/m/setup/" style="width:100%;margin-top:8px">{% icon "book" size=16 %} Choose my classes &amp; subjects</a>
     </div>
   </div>
 {% endblock %}
