@@ -43,6 +43,7 @@ from results.services import (
 )
 from school.models import SchoolSettings
 from school.services import server_base_url
+from mobile.assistant import DEFAULT_SUGGESTIONS, answer_question
 from scoring.importer import import_patterned_results, parse_pasted, parse_workbook
 from scoring.models import ScoreSheet
 from scoring.services import get_or_create_sheet
@@ -57,6 +58,33 @@ def _active_term():
             return session, term
     term = Term.objects.select_related("session").filter(is_active=True).first()
     return (term.session, term) if term else (session, None)
+
+
+def _needs_lesson(user):
+    return (
+        getattr(user, "teacher_profile", None) is not None
+        and not getattr(user, "onboarding_completed_at", None)
+    )
+
+
+def _safe_next(value):
+    if value and value.startswith("/") and not value.startswith("//"):
+        if not value.startswith("/m/lesson"):
+            return value
+    return None
+
+
+def _lesson_url(next_path=None):
+    from urllib.parse import quote
+
+    target = _safe_next(next_path)
+    if target:
+        return f"/m/lesson/?next={quote(target, safe='')}"
+    return "/m/lesson/"
+
+
+def _after_lesson_redirect(user, default="/m/"):
+    return _lesson_url(default) if _needs_lesson(user) else default
 
 
 def _scope_sheets(request, term):
@@ -543,10 +571,56 @@ def _store_remarks(request, summary, classroom, student, present, total, class_r
     )
 
 
+@login_required(login_url="/login/")
+def lesson(request):
+    """Short first-login lesson for teachers.
+
+    Shown automatically after a teacher logs in or signs up, on every
+    login, until the teacher finishes it (onboarding_completed_at).
+    It can be replayed any time from Account / Help.
+    """
+    teacher = _current_teacher(request.user)
+    if teacher is None and not request.user.is_school_admin:
+        messages.error(request, "This lesson is for teacher accounts.")
+        return redirect("/m/")
+    session, term = _active_term()
+    is_form_teacher = bool(
+        teacher is not None
+        and session is not None
+        and FormTeacherAssignment.objects.filter(session=session, teacher=teacher).exists()
+    )
+    if request.method == "POST":
+        request.user.onboarding_completed_at = timezone.now()
+        request.user.save(update_fields=["onboarding_completed_at"])
+        log(request.user, "teacher.lesson_completed", request=request)
+        target = _safe_next(request.POST.get("next") or request.GET.get("next"))
+        if target:
+            messages.success(request, "Lesson complete. You are ready to use CHERITH SCHOOLS.")
+            return redirect(target)
+        if teacher is not None and session is not None and not teacher.assignments.filter(session=session).exists():
+            messages.success(request, "Lesson complete. Now choose the classes and subjects you teach.")
+            return redirect("/m/setup/")
+        messages.success(request, "Lesson complete. You are ready to use CHERITH SCHOOLS.")
+        return redirect("/m/sheets/")
+    return render(
+        request,
+        "mobile/lesson.html",
+        {
+            "active": "lesson",
+            "teacher": teacher,
+            "is_form_teacher": is_form_teacher,
+            "next": _safe_next(request.GET.get("next")) or "",
+            "completed": bool(getattr(request.user, "onboarding_completed_at", None)),
+        },
+    )
+
+
 def register_teacher(request):
     """Create a teacher account with the school's sign-up code."""
     if request.user.is_authenticated:
-        return redirect("/m/" if _current_teacher(request.user) else "/")
+        if _current_teacher(request.user):
+            return redirect(_after_lesson_redirect(request.user, "/m/"))
+        return redirect("/")
     school = SchoolSettings.get()
     enabled = bool(school.teacher_signup_code_hash)
     errors = {}
@@ -599,10 +673,9 @@ def register_teacher(request):
             )
             messages.success(
                 request,
-                f"Welcome, {data['first_name']}. Choose every class and subject you teach — "
-                "a record sheet is created for each.",
+                f"Welcome, {data['first_name'].upper()}. First, a quick lesson on how to use the app.",
             )
-            return redirect("/m/setup/")
+            return redirect(_lesson_url("/m/setup/"))
     return render(
         request,
         "mobile/register.html",
@@ -778,7 +851,7 @@ def teacher_setup(request):
                     f"You are now the form teacher of {form_class.display_name}. "
                     "Your class folder is on the home screen.",
                 )
-        return redirect("/m/")
+        return redirect(_after_lesson_redirect(request.user, "/m/"))
 
     return render(
         request,
@@ -1120,6 +1193,46 @@ def form_student_print(request, pk, student_pk):
     response["Content-Disposition"] = f'attachment; filename="{pdf_filename(summary)}"'
     response["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+@login_required(login_url="/login/")
+def assistant(request):
+    """Ask CHERITH: offline, on-host answers about using this app.
+
+    Works server-rendered with ?q= (no JavaScript needed) and as JSON
+    (?format=json) for the chat-style progressive enhancement.
+    """
+    question = (request.GET.get("q") or "").strip()
+    if question:
+        answer = answer_question(question)
+    else:
+        answer = {
+            "id": "welcome",
+            "title": "Ask me how anything works in this app",
+            "steps": [
+                "Type your question in your own words — for example “How do I import Excel results?” or “Where do I print report cards?”",
+                "I answer from this app itself and show you exactly where to tap. No internet or data is used.",
+                "New here? Start with the quick lesson, then Score Sheet → What class? → subject → names.",
+            ],
+            "links": [
+                ("Replay the quick lesson", "/m/lesson/"),
+                ("Go to Score Sheet", "/m/sheets/"),
+                ("Full How to Use guide", "/m/help/"),
+            ],
+            "suggestions": DEFAULT_SUGGESTIONS,
+        }
+    if request.GET.get("format") == "json":
+        return JsonResponse({"question": question, **answer})
+    return render(
+        request,
+        "mobile/assistant.html",
+        {
+            "active": "assistant",
+            "question": question,
+            "answer": answer,
+            "suggestions": answer.get("suggestions") or DEFAULT_SUGGESTIONS,
+        },
+    )
 
 
 @login_required(login_url="/login/")

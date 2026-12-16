@@ -11,6 +11,10 @@ class User(AbstractUser):
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.TEACHER)
     phone = models.CharField(max_length=30, blank=True)
+    onboarding_completed_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When a teacher finished the first-login quick lesson. Null means show it again at next teacher login.",
+    )
 
     class Meta:
         ordering = ["first_name", "last_name", "username"]

@@ -18,6 +18,7 @@ from accounts.models import User
 from assessments.models import AssessmentCategory, starter_categories
 from audit.models import AuditLog
 from results.models import ResultSummary
+from mobile.assistant import answer_question
 from school.cherith_profile import apply_school_profile
 from school.models import GradeScale, SchoolLogo, SchoolSettings
 from scoring.models import ScoreEntry, ScoreSheet
@@ -493,7 +494,8 @@ class SignUpTests(BaseSchoolTest):
 
         response = self.signup()
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/m/setup/")
+        # First thing a new teacher sees is the quick lesson, then setup.
+        self.assertEqual(response.url, "/m/lesson/?next=%2Fm%2Fsetup%2F")
 
         teacher = Teacher.objects.get(user__first_name="AMAKA")
         self.assertEqual(teacher.user.username, "amaka.nwosu")
@@ -535,7 +537,8 @@ class TeacherSetupTests(BaseSchoolTest):
             "/m/setup/", {"offer": [self.offer(), self.offer(self.english)]}
         )
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/m/")
+        # A teacher who has not finished the first-login lesson is sent there first.
+        self.assertEqual(response.url, "/m/lesson/?next=%2Fm%2F")
         self.assertEqual(TeacherAssignment.objects.filter(teacher=self.teacher).count(), 2)
         self.assertEqual(
             ScoreSheet.objects.filter(
@@ -614,7 +617,9 @@ class TeacherSetupTests(BaseSchoolTest):
         )
         self.assertContains(response, "You are now the form teacher of JSS 1 A")
         self.assertEqual(FormTeacherAssignment.objects.get().teacher, self.teacher)
-        self.assertContains(response, "My class folder")
+        # Finishing the quick lesson lands on the portal home with the folder.
+        home = self.client.post("/m/lesson/", {"next": "/m/"}, follow=True)
+        self.assertContains(home, "My class folder")
 
     def test_a_class_that_already_has_a_form_teacher_is_protected(self):
         FormTeacherAssignment.objects.create(
@@ -1360,3 +1365,72 @@ class HouseAndPatternImportTests(BaseSchoolTest):
         self.client.force_login(self.other_teacher.user)
         other_home = self.client.get("/m/")
         self.assertNotContains(other_home, 'href="/m/class/"')
+
+
+class LessonAndAssistantTests(BaseSchoolTest):
+    def login(self, user):
+        return self.client.post(
+            "/login/",
+            {"username": user.username, "password": "Passw0rd123!", "next": "/m/sheets/"},
+        )
+
+    def test_teacher_login_goes_to_lesson_until_completed(self):
+        response = self.login(self.teacher.user)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith("/m/lesson/"))
+        self.assertIn("next=%2Fm%2Fsheets%2F", response.url)
+
+        page = self.client.get("/m/lesson/")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "What class?")
+        self.assertContains(page, "Import patterned results")
+
+        done = self.client.post("/m/lesson/", {"next": "/m/sheets/"})
+        self.assertEqual(done.status_code, 302)
+        self.assertEqual(done.url, "/m/sheets/")
+        self.teacher.user.refresh_from_db()
+        self.assertIsNotNone(self.teacher.user.onboarding_completed_at)
+
+        self.client.logout()
+        again = self.login(self.teacher.user)
+        self.assertEqual(again.url, "/m/sheets/")
+
+    def test_admin_login_skips_the_teacher_lesson(self):
+        response = self.login(self.admin)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/m/sheets/")
+
+    def test_assistant_answers_teacher_questions(self):
+        cases = {
+            "How do I import Excel results?": "import_excel",
+            "Where do I print report cards?": "print_reports",
+            "My phone lost Wi-Fi, are my scores saved?": "offline_saving",
+            "The connection is not private, what is this certificate?": "connection_certificate",
+            "Where do I write the principal remark as form teacher?": "form_teacher",
+            "How do I join with the school code?": "join_login_setup",
+            "What does the house colour and age mean?": "houses_age_photo",
+        }
+        for question, topic in cases.items():
+            with self.subTest(question=question):
+                self.assertEqual(answer_question(question)["id"], topic)
+        fallback = answer_question("banana football weather today")
+        self.assertEqual(fallback["id"], "fallback")
+        self.assertTrue(fallback["suggestions"])
+
+    def test_assistant_page_and_json_endpoint(self):
+        self.client.force_login(self.teacher.user)
+        page = self.client.get("/m/assistant/?q=How+do+I+import+Excel+results%3F")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Import patterned results")
+        self.assertContains(page, "Ask CHERITH")
+
+        data = self.client.get(
+            "/m/assistant/?format=json&q=Where+do+I+print+report+cards%3F"
+        )
+        self.assertEqual(data.status_code, 200)
+        payload = data.json()
+        self.assertEqual(payload["id"], "print_reports")
+        self.assertTrue(any(url == "/m/class/" for _label, url in payload["links"]))
+
+        home = self.client.get("/m/")
+        self.assertContains(home, "Ask CHERITH")

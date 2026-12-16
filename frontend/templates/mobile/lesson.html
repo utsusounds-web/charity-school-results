@@ -1,0 +1,110 @@
+{% extends "mobile/base.html" %}{% load static ui %}
+{% block title %}Quick lesson · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <span class="back">Quick lesson</span>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>How to use {{ app_short }}</h1>
+    <div class="sub" id="lesson-progress">Step 1 of 6</div>
+  </header>
+{% endblock %}
+{% block bottom_nav %}{% endblock %}
+{% block content %}
+  <form method="post" id="lesson-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <section class="mobile-card lesson-step">
+      <div class="head"><strong>1. Welcome — one host, many phones</strong></div>
+      <div class="notepad">
+        <p>This school computer is the <strong>host (server)</strong>. Your phone is a <strong>client</strong> connected to it on the school Wi-Fi — no internet is needed.</p>
+        <p class="small muted">Student names, classes and subjects all come from the host. You only type scores. People’s names are shown in CAPITAL letters.</p>
+      </div>
+    </section>
+
+    <section class="mobile-card lesson-step">
+      <div class="head"><strong>2. Choose what you teach (once)</strong></div>
+      <div class="notepad">
+        <p>After this lesson, tick <strong>every class and subject you teach</strong> on the setup screen — for example JS1 Mathematics and JS1 English. One score sheet is created for each tick.</p>
+        <p class="small muted">If you are a form teacher, choose your class there too and type the class code from the administrator. You can add more later from the Score Sheet screen.</p>
+      </div>
+    </section>
+
+    <section class="mobile-card lesson-step">
+      <div class="head"><strong>3. Score Sheet → What class? → subject → names</strong></div>
+      <div class="notepad">
+        <ol class="help-steps">
+          <li>Tap <strong>Score Sheet</strong> at the bottom.</li>
+          <li>It asks <strong>“What class?”</strong> — only your classes appear. Tap the class (for example JS1).</li>
+          <li>Tap your <strong>subject</strong> in that class. <strong>All the student names for that class appear automatically</strong> — with photo or initials, age, and house colour.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="mobile-card lesson-step">
+      <div class="head"><strong>4. Type the score — it saves by itself</strong></div>
+      <div class="notepad">
+        <p>Use the <strong>assessment tabs</strong> at the top — First CA, Second CA, Classwork, Project, Examination — as each assessment happens. Type next to the student and it autosaves to the host and straight into that student’s result. There is no Submit button.</p>
+        <p class="small muted">A blank means <em>missing</em>, never zero. Use <em>Excused / N/A</em> for a student who did not sit that assessment. If Wi-Fi drops, your work queues safely on the phone and syncs when the server returns.</p>
+      </div>
+    </section>
+
+    <section class="mobile-card lesson-step">
+      <div class="head"><strong>5. Already patterned in Excel? Import it</strong></div>
+      <div class="notepad">
+        <p>On your score sheet, tap <strong>Import patterned results</strong>. Paste rows copied from Excel or upload the file:</p>
+        <p class="code" style="overflow-x:auto;white-space:nowrap">Student Name ⇥ House ⇥ First CA ⇥ Second CA ⇥ Classwork ⇥ Project ⇥ Examination</p>
+        <p class="small muted">Leave a cell blank to skip it and continue later. Names that do not match the class are reported to you.</p>
+      </div>
+    </section>
+
+    <section class="mobile-card lesson-step">
+      <div class="head"><strong>6. Form teachers: your extra features</strong></div>
+      <div class="notepad">
+        <p>If you are a form teacher, everything above works exactly the same for your own subjects — <strong>plus</strong> the <strong>My Class</strong> section in this same portal:</p>
+        <ul class="help-steps" style="margin-top:8px">
+          <li>Every subject teacher’s scores arrive in your class folder automatically.</li>
+          <li>Open a student to write attendance, your remark and the principal’s remark.</li>
+          <li>When the time is right, tap <strong>Print report cards</strong> to print the whole class, or one student at a time.</li>
+        </ul>
+        <p class="small muted">Stuck at any point? Open <a href="/m/assistant/">Ask CHERITH</a> in this portal and ask in your own words.</p>
+      </div>
+    </section>
+
+    <div class="btn-row" style="margin-top:14px">
+      <button type="button" class="btn btn-outline" id="lesson-back" style="flex:1">Back</button>
+      <button type="button" class="btn" id="lesson-next" style="flex:2">Continue</button>
+      <button type="submit" class="btn" id="lesson-finish" style="flex:2" hidden>I understand — start</button>
+    </div>
+    {% if not completed %}
+      <p class="small muted center" style="margin-top:10px">You’ll see this quick lesson again next time you log in until you finish it, so take your time.</p>
+    {% endif %}
+  </form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var steps = Array.prototype.slice.call(document.querySelectorAll(".lesson-step"));
+  if (!steps.length) return;
+  var progress = document.getElementById("lesson-progress");
+  var back = document.getElementById("lesson-back");
+  var next = document.getElementById("lesson-next");
+  var finish = document.getElementById("lesson-finish");
+  var index = 0;
+  function show(i) {
+    index = Math.max(0, Math.min(i, steps.length - 1));
+    steps.forEach(function (step, n) { step.hidden = n !== index; });
+    if (progress) progress.textContent = "Step " + (index + 1) + " of " + steps.length;
+    if (back) back.disabled = index === 0;
+    var last = index === steps.length - 1;
+    if (next) next.hidden = last;
+    if (finish) finish.hidden = !last;
+  }
+  if (back) back.addEventListener("click", function () { show(index - 1); });
+  if (next) next.addEventListener("click", function () { show(index + 1); });
+  show(0);
+})();
+</script>
+{% endblock %}

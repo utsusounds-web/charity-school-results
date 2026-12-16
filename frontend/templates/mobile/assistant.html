@@ -1,0 +1,100 @@
+{% extends "mobile/base.html" %}{% load static ui %}
+{% block title %}Ask CHERITH · {{ school.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/">{% icon "arrow-left" size=14 %} Home</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>Ask CHERITH</h1>
+    <div class="sub">Answers about this app — no internet or data needed</div>
+  </header>
+{% endblock %}
+{% block content %}
+  <div id="chat-log">
+    {% if question %}
+      <div class="mobile-card"><div class="notepad"><div class="small muted">You asked</div><strong>{{ question }}</strong></div></div>
+    {% endif %}
+    <div class="mobile-card" id="answer-card">
+      <div class="head"><strong id="answer-title">{{ answer.title }}</strong></div>
+      <div class="notepad">
+        <ol class="help-steps" id="answer-steps">
+          {% for step in answer.steps %}<li>{{ step }}</li>{% endfor %}
+        </ol>
+        <div class="btn-row" id="answer-links" style="margin-top:10px">
+          {% for label, url in answer.links %}<a class="btn btn-outline btn-sm" href="{{ url }}">{{ label }}</a>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="suggestion-row" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 2px">
+    {% for suggestion in suggestions %}
+      <a class="chip" href="?q={{ suggestion|urlencode }}">{{ suggestion }}</a>
+    {% endfor %}
+  </div>
+
+  <form method="get" id="ask-form" class="mobile-card">
+    <div class="notepad">
+      <label for="ask-q"><strong>Ask in your own words</strong></label>
+      <div class="flex" style="gap:8px;margin-top:8px;align-items:stretch">
+        <input class="input" id="ask-q" name="q" type="text" value="{{ question }}" placeholder="e.g. How do I import Excel results?" autocomplete="off" style="flex:1">
+        <button class="btn" type="submit">Ask</button>
+      </div>
+      <p class="help">I know this app’s screens — entering scores, importing Excel patterns, form-teacher remarks and printing, houses, offline saving, joining and certificates.</p>
+    </div>
+  </form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("ask-form");
+  var input = document.getElementById("ask-q");
+  var log = document.getElementById("chat-log");
+  if (!form || !input || !log) return;
+  form.addEventListener("submit", function (event) {
+    var question = input.value.trim();
+    if (!question) return;
+    event.preventDefault();
+    var bubble = document.createElement("div");
+    bubble.className = "mobile-card";
+    bubble.innerHTML = '<div class="notepad"><div class="small muted">You asked</div></div>';
+    var strong = document.createElement("strong");
+    strong.textContent = question;
+    bubble.querySelector(".notepad").appendChild(strong);
+    log.appendChild(bubble);
+    fetch("/m/assistant/?format=json&q=" + encodeURIComponent(question))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var card = document.getElementById("answer-card");
+        var title = document.getElementById("answer-title");
+        var steps = document.getElementById("answer-steps");
+        var links = document.getElementById("answer-links");
+        if (!card || !title || !steps || !links) return;
+        title.textContent = data.title || "Answer";
+        while (steps.firstChild) steps.removeChild(steps.firstChild);
+        (data.steps || []).forEach(function (step) {
+          var li = document.createElement("li");
+          li.textContent = step;
+          steps.appendChild(li);
+        });
+        while (links.firstChild) links.removeChild(links.firstChild);
+        (data.links || []).forEach(function (pair) {
+          var a = document.createElement("a");
+          a.className = "btn btn-outline btn-sm";
+          a.href = pair[1];
+          a.textContent = pair[0];
+          links.appendChild(a);
+        });
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        input.value = "";
+        input.focus();
+      })
+      .catch(function () {
+        /* Fall back to the ordinary page submit. */
+        form.submit();
+      });
+  });
+})();
+</script>
+{% endblock %}
