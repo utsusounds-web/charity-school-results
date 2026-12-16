@@ -1,6 +1,6 @@
 from django import forms
 
-from academics.models import AcademicSession, Classroom
+from academics.models import AcademicSession, Classroom, House
 
 from .models import Student
 
@@ -10,7 +10,7 @@ class StudentForm(forms.ModelForm):
         model = Student
         fields = (
             "first_name", "middle_name", "surname", "gender", "date_of_birth",
-            "admission_number", "admission_date", "classroom", "photo", "status",
+            "admission_number", "admission_date", "classroom", "house", "photo", "status",
             "guardian_name", "guardian_phone", "address",
         )
         widgets = {
@@ -28,6 +28,9 @@ class StudentForm(forms.ModelForm):
             is_active=True
         ).select_related("school_class")
         self.fields["classroom"].required = False
+        self.fields["house"].queryset = House.objects.filter(is_active=True)
+        self.fields["house"].required = False
+        self.fields["house"].label = "Sporting house"
         for field in self.fields.values():
             widget = field.widget
             if isinstance(widget, (forms.TextInput, forms.EmailInput, forms.NumberInput)):

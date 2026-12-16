@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Houses · {{ school.name }}{% endblock %}
+{% block page_title %}Houses{% endblock %}
+{% block crumbs %}Academics · Sporting houses{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Sporting houses</h1><p>Define how many houses the school has and the colour of each — for example Grace House and Praise House. Assign a house to each student on the student form, or it can come from patterned-results import.</p></div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); align-items:start">
+  <div class="card">
+    <div class="card-head"><h2>Houses</h2><span class="small muted">{{ houses|length }} house{{ houses|length|pluralize }}</span></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>House</th><th>Colour</th><th>Students</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for house in houses %}
+            <tr>
+              <td><span class="house-chip" style="background:{{ house.color }};color:{{ house.text_color }}">{{ house.name|upper }}</span></td>
+              <td class="tabular"><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:{{ house.color }};border:1px solid var(--line);vertical-align:-2px"></span> {{ house.color }}</td>
+              <td class="tabular">{{ house.student_count }}</td>
+              <td>{% if house.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-inactive">Off</span>{% endif %}</td>
+              <td class="right nowrap">
+                <a class="btn btn-ghost btn-sm" href="?edit_house={{ house.pk }}">Edit</a>
+                <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="delete_house"><input type="hidden" name="house_id" value="{{ house.pk }}"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form>
+              </td>
+            </tr>
+          {% empty %}<tr><td colspan="5"><div class="empty"><p>No houses yet. Add the school’s sporting houses on the right.</p></div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{% if request.GET.edit_house %}Edit house{% else %}Add house{% endif %}</h2></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="{% if request.GET.edit_house %}edit_house{% else %}add_house{% endif %}">
+        {% if request.GET.edit_house %}<input type="hidden" name="house_id" value="{{ request.GET.edit_house }}">{% endif %}
+        {% for field in house_form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+        <button class="btn" type="submit">Save house</button>
+        {% if request.GET.edit_house %}<a class="btn btn-outline" href="/academics/houses/">Cancel</a>{% endif %}
+      </form>
+      <p class="small muted mt-2 mb-0">The colour you pick here is the colour shown next to every student in this house, on score sheets, class lists and reports.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

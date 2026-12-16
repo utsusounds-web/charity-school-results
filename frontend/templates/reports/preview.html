@@ -65,6 +65,8 @@
     <div><div class="label">Class average</div><strong>{{ summary.class_average|floatformat:2|default:"—" }}</strong></div>
     <div><div class="label">Attendance</div><strong>{% if show_attendance %}{{ attendance }}{% else %}—{% endif %}</strong></div>
     <div><div class="label">Next term begins</div><strong>{% if next_term %}{{ next_term|date:"d M Y" }}{% else %}—{% endif %}</strong></div>
+    <div><div class="label">Age</div><strong>{% if student.age is not None %}{{ student.age }} years{% else %}—{% endif %}</strong></div>
+    <div><div class="label">Sporting house</div><strong>{% if student.house %}<span class="house-chip" style="background:{{ student.house.color }};color:{{ student.house.text_color }}">{{ student.house.name|upper }}</span>{% else %}—{% endif %}</strong></div>
   </div>
 
   <table class="report-table">

@@ -16,6 +16,7 @@ urlpatterns = [
     path("class/<int:pk>/student/<int:student_pk>/print/", views.form_student_print, name="teacher_student_print"),
     path("help/", views.help_page, name="teacher_help"),
     path("sheet/<int:pk>/", views.sheet_entry, name="teacher_sheet"),
+    path("sheet/<int:pk>/import/", views.sheet_import, name="teacher_sheet_import"),
     path("pending/", views.pending, name="teacher_pending"),
     path("profile/", views.profile, name="teacher_profile"),
     path("offline/", views.offline, name="teacher_offline"),

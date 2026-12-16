@@ -36,7 +36,7 @@
             <div class="subject">{{ item.subject }}</div>
             <div class="meta left">{{ item.class }} · {{ item.subject_code }}</div>
           </div>
-          <span class="badge {{ item.status|badge_class }}">{{ item.status_label }}</span>
+          {% if staff_view %}<span class="badge {{ item.status|badge_class }}">{{ item.status_label }}</span>{% endif %}
         </div>
         <div class="progress"><span style="width:{{ item.counts.percent }}%"></span></div>
         <div class="meta">
@@ -59,16 +59,6 @@
         </div>
       </div>
     {% endfor %}
-
-    {% if teacher and term %}
-      <a class="claim-card" href="/m/setup/">
-        <span class="claim-plus">{% icon "plus" size=20 %}</span>
-        <span>
-          <strong>Choose all my classes and subjects</strong>
-          <span class="small muted">Tick every subject once — a record sheet is created for each immediately.</span>
-        </span>
-      </a>
-    {% endif %}
 
     {% if form_classes %}
       <div class="section-title">
@@ -101,11 +91,9 @@
   {% endif %}
 
   <div class="mobile-card">
-    <div class="head"><strong>Using {{ app_short }} on your phone</strong></div>
-    <div class="notepad small">
-      <p>Open this page in Chrome or Edge, then choose <strong>Add to Home screen</strong>. The portal works while the phone is offline: your drafts are kept on this device and sent when the school network returns.</p>
-      <p class="muted">You never type student names — every name and ID comes from the school database.</p>
-      <a class="btn btn-outline btn-sm" href="/m/help/">{% icon "help" size=15 %} How to use this app</a>
+    <div class="notepad small" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <span class="muted">Student names come from the school server — you only type scores.</span>
+      <a class="btn btn-outline btn-sm" href="/m/help/">{% icon "help" size=15 %} How to use</a>
     </div>
   </div>
 {% endblock %}

@@ -4,6 +4,7 @@ from .models import (
     AcademicSession,
     ClassSubject,
     Classroom,
+    House,
     SchoolClass,
     Subject,
     TeacherAssignment,
@@ -49,6 +50,17 @@ class SubjectForm(forms.ModelForm):
     class Meta:
         model = Subject
         fields = ("name", "code", "is_active")
+
+
+class HouseForm(forms.ModelForm):
+    class Meta:
+        model = House
+        fields = ("name", "color", "sort_order", "is_active")
+        widgets = {
+            "color": forms.TextInput(attrs={"type": "color", "class": "input"}),
+            "name": forms.TextInput(attrs={"class": "input"}),
+            "sort_order": forms.NumberInput(attrs={"class": "input"}),
+        }
 
 
 class ClassSubjectForm(forms.ModelForm):

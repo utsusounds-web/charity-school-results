@@ -58,7 +58,7 @@
                   {% if student.photo %}<img class="photo" src="/media/{{ student.photo.name }}" alt="">{% else %}<span class="initial">{{ student.initials }}</span>{% endif %}
                   <div>
                     <div class="name">{{ student.full_name }}</div>
-                    <div class="small muted">{{ student.get_gender_display }}{% if student.age %} · {{ student.age }} years{% endif %}</div>
+                    <div class="small muted">{{ student.get_gender_display }}{% if student.age %} · Age {{ student.age }}{% endif %}{% if student.house %} · <span class="house-chip" style="background:{{ student.house.color }};color:{{ student.house.text_color }}">{{ student.house.name|upper }}</span>{% endif %}</div>
                   </div>
                 </div>
               </td>

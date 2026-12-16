@@ -106,5 +106,7 @@
 .setup-note { flex: 0 0 auto; font-size: .7rem; color: var(--muted); }
 .setup-row.muted .setup-name { font-weight: 500; color: var(--muted); }
 .folder-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.student-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: var(--blue-soft); }
+.student-initials { width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center; background: var(--blue-soft); color: var(--navy); font-size: .72rem; font-weight: 800; }
 .folder-row:last-child { border-bottom: 0; }
 input.code, .input.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }

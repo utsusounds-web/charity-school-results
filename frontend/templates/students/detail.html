@@ -12,6 +12,7 @@
       <div class="btn-row">
         <span class="badge {{ student.status|badge_class }}">{{ student.get_status_display }}</span>
         <span class="badge badge-info">{{ student.classroom.display_name|default:"No class" }}</span>
+        {% if student.house %}<span class="house-chip" style="background:{{ student.house.color }};color:{{ student.house.text_color }}">{{ student.house.name|upper }}</span>{% endif %}
       </div>
     </div>
   </div>
@@ -28,7 +29,8 @@
       <div class="card-body">
         <div class="stat-line"><span>Gender</span><span class="v">{{ student.get_gender_display }}</span></div>
         <div class="stat-line"><span>Date of birth</span><span class="v">{{ student.date_of_birth|date:"d M Y"|default:"—" }}</span></div>
-        <div class="stat-line"><span>Age</span><span class="v">{{ student.age|default:"—" }}</span></div>
+        <div class="stat-line"><span>Age</span><span class="v">{% if student.age is not None %}{{ student.age }} years{% else %}—{% endif %}</span></div>
+        <div class="stat-line"><span>Sporting house</span><span class="v">{% if student.house %}<span class="house-chip" style="background:{{ student.house.color }};color:{{ student.house.text_color }}">{{ student.house.name|upper }}</span>{% else %}—{% endif %}</span></div>
         <div class="stat-line"><span>Admitted</span><span class="v">{{ student.admission_date|date:"d M Y" }}</span></div>
         <div class="stat-line"><span>Guardian</span><span class="v">{{ student.guardian_name|default:"—" }}</span></div>
         <div class="stat-line"><span>Guardian phone</span><span class="v">{{ student.guardian_phone|default:"—" }}</span></div>

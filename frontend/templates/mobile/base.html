@@ -48,8 +48,7 @@
     <nav class="mobile-bottom no-print">
       <a href="/m/" class="{% if active == 'home' %}active{% endif %}">{% icon "home" %}Home</a>
       <a href="/m/sheets/" class="{% if active == 'scores' %}active{% endif %}">{% icon "sheets" %}Score Sheet</a>
-      <a href="/m/pending/" class="{% if active == 'pending' %}active{% endif %}">{% icon "clock" %}Pending <span class="nav-count" data-queue-count hidden>0</span></a>
-      <a href="/m/help/" class="{% if active == 'help' %}active{% endif %}">{% icon "help" %}Help</a>
+      {% if request.user.teacher_profile.form_classes.exists %}<a href="/m/class/" class="{% if active == 'form' %}active{% endif %}">{% icon "layers" %}My Class</a>{% endif %}
       <a href="/m/profile/" class="{% if active == 'profile' %}active{% endif %}">{% icon "user" %}Account</a>
     </nav>
   {% endblock %}

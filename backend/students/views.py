@@ -32,7 +32,7 @@ def student_list(request):
     query = request.GET.get("q", "").strip()
     classroom_id = request.GET.get("classroom", "")
     status = request.GET.get("status", "")
-    students = Student.objects.select_related("classroom__school_class")
+    students = Student.objects.select_related("classroom__school_class", "house")
     if query:
         students = students.filter(
             Q(first_name__icontains=query)
@@ -68,7 +68,7 @@ def student_list(request):
 @staff_required
 def student_detail(request, pk):
     student = get_object_or_404(
-        Student.objects.select_related("classroom__school_class"), pk=pk
+        Student.objects.select_related("classroom__school_class", "house"), pk=pk
     )
     enrollments = student.enrollments.select_related("classroom__school_class", "session")
     summaries = student.result_summaries.select_related("term__session", "classroom").order_by(

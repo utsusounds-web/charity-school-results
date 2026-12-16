@@ -6,6 +6,7 @@ from accounts.decorators import admin_required, staff_required
 from academics.forms import (
     ClassSubjectForm,
     ClassroomForm,
+    HouseForm,
     SchoolClassForm,
     SessionForm,
     SubjectForm,
@@ -17,6 +18,7 @@ from academics.models import (
     ClassSubject,
     Classroom,
     FormTeacherAssignment,
+    House,
     SchoolClass,
     Subject,
     TeacherAssignment,
@@ -303,6 +305,50 @@ def subjects_view(request):
             "links": ClassSubject.objects.select_related("classroom__school_class", "subject"),
             "classrooms": Classroom.objects.filter(is_active=True).select_related("school_class"),
         },
+    )
+
+
+@admin_required
+def houses_view(request):
+    houses = House.objects.annotate(student_count=Count("students", distinct=True))
+    house_form = HouseForm()
+    if request.GET.get("edit_house"):
+        house_form = HouseForm(
+            instance=get_object_or_404(House, pk=request.GET["edit_house"])
+        )
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "add_house":
+            form = HouseForm(request.POST)
+            if form.is_valid():
+                house = form.save()
+                log(request.user, "house.created", obj=house, detail={"name": house.name, "color": house.color}, request=request)
+                messages.success(request, "House added.")
+                return redirect("/academics/houses/")
+            house_form = form
+        elif action == "edit_house":
+            house = get_object_or_404(House, pk=request.POST["house_id"])
+            form = HouseForm(request.POST, instance=house)
+            if form.is_valid():
+                house = form.save()
+                messages.success(request, "House updated.")
+                return redirect("/academics/houses/")
+            house_form = form
+        elif action == "delete_house":
+            house = get_object_or_404(House, pk=request.POST["house_id"])
+            if house.students.exists():
+                messages.error(
+                    request,
+                    f"{house.name} still has students. Move them to another house first.",
+                )
+            else:
+                house.delete()
+                messages.success(request, "House removed.")
+            return redirect("/academics/houses/")
+    return render(
+        request,
+        "academics/houses.html",
+        {"houses": houses, "house_form": house_form},
     )
 
 

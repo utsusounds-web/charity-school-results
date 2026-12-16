@@ -350,6 +350,9 @@ table.data .name { font-weight: 600; }
 .logo-meta span { color: var(--muted); font-size: .72rem; }
 .logo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: auto; }
 
+/* ---------- Sporting houses ---------- */
+.house-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .02em; line-height: 1.5; }
+
 /* ---------- Bulk entry ---------- */
 .bulk-table td { padding: 5px 6px; }
 .bulk-table td .input { min-height: 34px; font-size: .84rem; min-width: 90px; }

@@ -255,6 +255,8 @@ def render_report_pdf(summary):
             _fmt(summary.class_average) if summary.class_average is not None else "—",
         ),
         ("Attendance", context["attendance"] if context["show_attendance"] else "—"),
+        ("Age", f"{student.age} years" if student.age is not None else "—"),
+        ("Sporting house", student.house.name.upper() if student.house else "—"),
         (
             "Next term begins",
             context["next_term"].strftime("%d %b %Y") if context["next_term"] else "—",

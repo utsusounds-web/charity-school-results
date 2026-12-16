@@ -66,6 +66,9 @@
           </span>
           <span>Open result →</span>
         </div>
+        {% if row.student.age is not None or row.student.house %}
+          <div class="small muted" style="margin-top:4px">{% if row.student.age is not None %}Age {{ row.student.age }}{% endif %}{% if row.student.house %} <span class="house-chip" style="background:{{ row.student.house.color }};color:{{ row.student.house.text_color }}">{{ row.student.house.name|upper }}</span>{% endif %}</div>
+        {% endif %}
         {% if row.summary and row.summary.class_teacher_remark %}
           <div class="small muted" style="margin-top:8px">Remark: {{ row.summary.class_teacher_remark|truncatechars:70 }}</div>
         {% endif %}

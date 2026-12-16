@@ -27,6 +27,7 @@
 
   <div class="btn-row" style="margin-bottom:12px">
     <a class="btn btn-outline btn-sm" href="/score-sheets/{{ sheet.pk }}/record-sheet.pdf">{% icon "printer" size=15 %} Print record sheet</a>
+    {% if editable %}<a class="btn btn-outline btn-sm" href="/m/sheet/{{ sheet.pk }}/import/">{% icon "upload" size=15 %} Import patterned results</a>{% endif %}
     <a class="btn btn-ghost btn-sm" href="/m/sheets/">{% icon "sheets" size=15 %} Choose another class</a>
   </div>
 
@@ -75,8 +76,17 @@
               <tr>
                 <td class="num">{{ forloop.counter }}</td>
                 <td class="stu">
-                  <strong>{{ row.student.formal_name }}</strong>
-                  <span class="sid">{{ row.student.student_id }}</span>
+                  <div class="flex" style="gap:8px;align-items:center">
+                    {% if row.student.photo %}<img class="student-avatar" src="/media/{{ row.student.photo.name }}" alt="">{% else %}<span class="student-initials">{{ row.student.initials }}</span>{% endif %}
+                    <div>
+                      <strong>{{ row.student.formal_name }}</strong>
+                      <span class="sid">{{ row.student.student_id }}</span>
+                      <span class="small muted" style="display:block">
+                        {% if row.student.age is not None %}Age {{ row.student.age }}{% endif %}
+                        {% if row.student.house %} · <span class="house-chip" style="background:{{ row.student.house.color }};color:{{ row.student.house.text_color }}">{{ row.student.house.name|upper }}</span>{% endif %}
+                      </span>
+                    </div>
+                  </div>
                 </td>
                 {% for cell in row.cells %}
                   <td class="cell cat-cell{% if cell.category.pk != categories.0.pk %} cat-hidden{% endif %}"

@@ -44,6 +44,10 @@ class Student(models.Model):
         "academics.Classroom", on_delete=models.SET_NULL, null=True, blank=True,
         related_name="students",
     )
+    house = models.ForeignKey(
+        "academics.House", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="students",
+    )
     guardian_name = models.CharField(max_length=120, blank=True)
     guardian_phone = models.CharField(max_length=40, blank=True)
     address = models.TextField(blank=True)

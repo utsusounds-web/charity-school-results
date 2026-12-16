@@ -1,0 +1,46 @@
+{% extends "mobile/base.html" %}{% load ui %}
+{% block title %}Import patterned results · {{ sheet.assignment.subject.name }}{% endblock %}
+{% block top %}
+  <header class="mobile-top">
+    <div class="row">
+      <a class="back" href="/m/sheet/{{ sheet.pk }}/">{% icon "arrow-left" size=14 %} Score sheet</a>
+      <span class="pill-online" data-net-pill>Online</span>
+    </div>
+    <h1>Import patterned results</h1>
+    <div class="sub">{{ sheet.assignment.classroom.display_name }} · {{ sheet.assignment.subject.name }} · {{ sheet.term.name }}</div>
+  </header>
+{% endblock %}
+{% block content %}
+  {% if not categories %}
+    <div class="mobile-card">
+      <div class="empty"><h3>No assessments configured</h3><p>Ask the school administrator to add assessment components first.</p></div>
+    </div>
+  {% else %}
+    <div class="mobile-card">
+      <div class="head"><strong>Pattern</strong></div>
+      <div class="notepad">
+        <p class="small muted" style="margin-top:0">One row per student, copied from Excel or typed in the same order:</p>
+        <p class="code" style="overflow-x:auto;white-space:nowrap">Student Name ⇥ House{% for category in categories %} ⇥ {{ category.name }}{% endfor %}</p>
+        <p class="small muted">Leave a score cell blank to skip it — you can continue later from where you stopped. A house name in the pattern assigns that student to the house. Scores save straight into each student’s result.</p>
+      </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="mobile-card">
+      {% csrf_token %}
+      <div class="notepad">
+        <div class="field">
+          <label for="paste-box">Paste rows from Excel</label>
+          <textarea class="input" id="paste-box" name="paste" rows="9" placeholder="OKAFOR ADA&#9;Grace House{% for category in categories %}&#9;{% endfor %}"></textarea>
+          <div class="help">Tab-separated rows (as copied from Excel) or commas. The first row may be the headings above.</div>
+        </div>
+        <div class="field">
+          <label for="file-box">…or upload a spreadsheet</label>
+          <input class="input" type="file" id="file-box" name="file" accept=".xlsx,.csv">
+          <div class="help">.xlsx or .csv, first sheet, same columns. Paste takes over only if no file is chosen.</div>
+        </div>
+        <button class="btn" type="submit" style="width:100%">{% icon "upload" size=15 %} Import scores</button>
+        <a class="btn btn-outline" href="/m/sheet/{{ sheet.pk }}/" style="width:100%;margin-top:8px">Cancel</a>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

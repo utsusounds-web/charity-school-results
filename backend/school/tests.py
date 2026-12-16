@@ -11,8 +11,8 @@ from django.test import TestCase, override_settings
 
 from academics.codes import hash_code
 from academics.models import (
-    AcademicSession, ClassSubject, Classroom, Enrollment, FormTeacherAssignment, SchoolClass,
-    Subject, TeacherAssignment, Term,
+    AcademicSession, ClassSubject, Classroom, Enrollment, FormTeacherAssignment, House,
+    SchoolClass, Subject, TeacherAssignment, Term,
 )
 from accounts.models import User
 from assessments.models import AssessmentCategory, starter_categories
@@ -1221,3 +1221,134 @@ class UppercaseNameTests(BaseSchoolTest):
         self.client.force_login(self.teacher.user)
         response = self.client.get("/m/")
         self.assertContains(response, "TUNDE")
+
+
+class HouseAndPatternImportTests(BaseSchoolTest):
+    def setUp(self):
+        super().setUp()
+        self.student = self.make_student()
+        self.student2 = self.make_student("Chidi", "Eze", "M")
+        for student in (self.student, self.student2):
+            Enrollment.objects.create(
+                student=student, classroom=self.classroom, session=self.session
+            )
+        self.first_ca = AssessmentCategory.objects.create(
+            name="First CA", max_score=20, sort_order=1
+        )
+        self.exam = AssessmentCategory.objects.create(
+            name="Examination", max_score=40, sort_order=2
+        )
+        assignment = TeacherAssignment.objects.create(
+            teacher=self.teacher, classroom=self.classroom,
+            subject=self.subject, session=self.session,
+        )
+        self.sheet, _ = get_or_create_sheet(assignment, self.term)
+        self.import_url = f"/m/sheet/{self.sheet.pk}/import/"
+
+    def test_admin_creates_a_house_with_a_colour(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            "/academics/houses/",
+            {"action": "add_house", "name": "Grace House", "color": "#dc2626", "sort_order": 1, "is_active": "on"},
+        )
+        self.assertEqual(response.status_code, 302)
+        house = House.objects.get(name="Grace House")
+        self.assertEqual(house.color, "#dc2626")
+        self.assertEqual(house.text_color, "#ffffff")
+        page = self.client.get("/academics/houses/")
+        self.assertContains(page, "GRACE HOUSE")
+
+    def test_house_with_students_cannot_be_deleted(self):
+        house = House.objects.create(name="Grace House", color="#2563eb")
+        self.student.house = house
+        self.student.save(update_fields=["house"])
+        self.client.force_login(self.admin)
+        self.client.post(
+            "/academics/houses/",
+            {"action": "delete_house", "house_id": str(house.pk)},
+        )
+        self.assertTrue(House.objects.filter(pk=house.pk).exists())
+
+    def test_pasted_pattern_imports_scores_and_houses(self):
+        pasted = (
+            "Student Name\tHouse\tFirst CA\tExamination\n"
+            "Ada Okafor\tGrace House\t15\t32\n"
+            "Eze Chidi\tPraise House\t\t20\n"
+            "Unknown Pupil\tGrace House\t10\t10\n"
+        )
+        self.client.force_login(self.teacher.user)
+        response = self.client.post(self.import_url, {"paste": pasted})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, f"/m/sheet/{self.sheet.pk}/")
+
+        self.student.refresh_from_db()
+        self.student2.refresh_from_db()
+        self.assertEqual(self.student.house.name, "Grace House")
+        self.assertEqual(self.student2.house.name, "Praise House")
+        first = ScoreEntry.objects.get(sheet=self.sheet, student=self.student, category=self.first_ca)
+        exam = ScoreEntry.objects.get(sheet=self.sheet, student=self.student2, category=self.exam)
+        self.assertEqual(str(first.raw_score), "15.00")
+        self.assertEqual(str(exam.raw_score), "20.00")
+        # The blank First CA cell for Chidi was skipped, not saved as zero.
+        self.assertFalse(
+            ScoreEntry.objects.filter(
+                sheet=self.sheet, student=self.student2, category=self.first_ca
+            ).exists()
+        )
+
+    def test_uploaded_workbook_imports_the_same_pattern(self):
+        from io import BytesIO
+
+        from openpyxl import Workbook
+
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append(["Student Name", "House", "First CA"])
+        sheet.append(["Ada Okafor", "Grace House", 17])
+        buffer = BytesIO()
+        workbook.save(buffer)
+        buffer.seek(0)
+        upload = SimpleUploadedFile(
+            "results.xlsx", buffer.read(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        self.client.force_login(self.teacher.user)
+        response = self.client.post(self.import_url, {"file": upload})
+        self.assertEqual(response.status_code, 302)
+        entry = ScoreEntry.objects.get(sheet=self.sheet, student=self.student, category=self.first_ca)
+        self.assertEqual(str(entry.raw_score), "17.00")
+
+    def test_another_teacher_cannot_import_into_this_sheet(self):
+        self.client.force_login(self.other_teacher.user)
+        response = self.client.post(
+            self.import_url, {"paste": "Ada Okafor\tGrace House\t15\n"}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(ScoreEntry.objects.filter(sheet=self.sheet).exists())
+
+    def test_sheet_shows_photo_age_and_house(self):
+        from django.core.files.base import ContentFile
+
+        house = House.objects.create(name="Grace House", color="#2563eb")
+        self.student.house = house
+        self.student.date_of_birth = "2014-05-01"
+        self.student.photo.save("ada.png", ContentFile(png_bytes()), save=False)
+        self.student.save()
+        self.client.force_login(self.teacher.user)
+        response = self.client.get(f"/m/sheet/{self.sheet.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "student-avatar")
+        self.assertContains(response, "Age ")
+        self.assertContains(response, "GRACE HOUSE")
+
+    def test_form_teacher_gets_my_class_tab_ordinary_teacher_does_not(self):
+        FormTeacherAssignment.objects.create(
+            classroom=self.classroom, session=self.session, teacher=self.teacher
+        )
+        self.client.force_login(self.teacher.user)
+        home = self.client.get("/m/")
+        self.assertContains(home, 'href="/m/class/"')
+
+        self.client.force_login(self.other_teacher.user)
+        other_home = self.client.get("/m/")
+        self.assertNotContains(other_home, 'href="/m/class/"')

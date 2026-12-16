@@ -43,6 +43,7 @@ from results.services import (
 )
 from school.models import SchoolSettings
 from school.services import server_base_url
+from scoring.importer import import_patterned_results, parse_pasted, parse_workbook
 from scoring.models import ScoreSheet
 from scoring.services import get_or_create_sheet
 from teachers.services import create_teacher, suggest_username
@@ -252,6 +253,81 @@ def sheet_entry(request, pk):
             "state_url": reverse("api_sheet_state", args=[sheet.pk]),
             "is_staff": is_staff,
         },
+    )
+
+
+@login_required(login_url="/login/")
+def sheet_import(request, pk):
+    """Import patterned results (pasted Excel rows or an .xlsx upload)
+    into this teacher's own score sheet, continuing where she stopped."""
+    sheets = ScoreSheet.objects.select_related(
+        "assignment__classroom__school_class",
+        "assignment__subject",
+        "assignment__teacher__user",
+        "session",
+        "term",
+    )
+    sheet = get_object_or_404(sheets, pk=pk)
+    editable = (
+        sheet.teacher_can_edit
+        and not (request.user.is_school_admin or request.user.can_review_results)
+        and sheet.assignment.teacher.user_id == request.user.pk
+    )
+    if not editable:
+        messages.error(
+            request,
+            "Only the teacher of this sheet can import scores into it, and only while it is editable.",
+        )
+        return redirect(f"/m/sheet/{sheet.pk}/")
+    categories = serializers.sheet_categories(sheet)
+    if request.method == "POST":
+        rows = []
+        upload = request.FILES.get("file")
+        try:
+            if upload is not None and upload.name:
+                if upload.size > 5 * 1024 * 1024:
+                    raise ValueError("That file is larger than 5 MB.")
+                if upload.name.lower().endswith(".csv"):
+                    rows = parse_pasted(upload.read().decode("utf-8-sig"))
+                else:
+                    rows = parse_workbook(upload)
+            else:
+                rows = parse_pasted(request.POST.get("paste", ""))
+        except (ValueError, KeyError, UnicodeDecodeError) as exc:
+            messages.error(request, f"Those results could not be read: {exc}")
+            return redirect(f"/m/sheet/{sheet.pk}/import/")
+        if not rows:
+            messages.error(request, "No rows found. Paste results from Excel or upload a spreadsheet file.")
+            return redirect(f"/m/sheet/{sheet.pk}/import/")
+        try:
+            result = import_patterned_results(sheet, rows, request.user)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect(f"/m/sheet/{sheet.pk}/import/")
+        messages.success(
+            request,
+            f"Imported {result['saved']} score(s) into {sheet.assignment.subject.name} "
+            f"for {sheet.assignment.classroom.display_name}.",
+        )
+        if result["house_updates"]:
+            messages.info(request, f"{result['house_updates']} student house(s) updated from the pattern.")
+        if result["blank_cells"]:
+            messages.info(request, f"{result['blank_cells']} blank cell(s) were skipped — continue with those later.")
+        if result["unmatched"]:
+            messages.warning(
+                request,
+                "Names not found in this class (not imported): " + "; ".join(result["unmatched"][:10]),
+            )
+        if result["invalid"]:
+            messages.warning(
+                request,
+                "Some cells could not be used: " + "; ".join(result["invalid"][:10]),
+            )
+        return redirect(f"/m/sheet/{sheet.pk}/")
+    return render(
+        request,
+        "mobile/sheet_import.html",
+        {"active": "scores", "sheet": sheet, "categories": categories},
     )
 
 

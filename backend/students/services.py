@@ -8,7 +8,7 @@ from django.db import transaction
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 
-from academics.models import AcademicSession, Classroom, Enrollment
+from academics.models import AcademicSession, Classroom, Enrollment, House
 from audit.services import log
 from students.models import Student
 
@@ -23,7 +23,23 @@ STUDENT_COLUMNS = [
     ("Guardian Name", 22),
     ("Guardian Phone", 18),
     ("Address", 28),
+    ("House", 18),
 ]
+
+HOUSE_COLORS = ["#2563eb", "#dc2626", "#0ea5e9", "#7c3aed", "#c9a227", "#db2777"]
+
+
+def house_for_name(name):
+    """Find a sporting house by name (any casing) or create it with the
+    next colour in the cycle. The admin can recolour it in Houses."""
+    name = (name or "").strip()
+    if not name:
+        return None
+    house = House.objects.filter(name__iexact=name).first()
+    if house is not None:
+        return house
+    color = HOUSE_COLORS[House.objects.count() % len(HOUSE_COLORS)]
+    return House.objects.create(name=name, color=color, sort_order=House.objects.count() + 1)
 
 
 def build_template(extra_notes=None):
@@ -36,7 +52,7 @@ def build_template(extra_notes=None):
         sheet.column_dimensions[cell.column_letter].width = width
     sample = [
         "ADM/2026/0001", "Adeyemi", "John", "Oluwaseun", "M", "2013-04-12",
-        "JSS 1A", "Mr. Adeyemi", "08030000000", "12 Marina Road, Lagos",
+        "JSS 1A", "Mr. Adeyemi", "08030000000", "12 Marina Road, Lagos", "Grace House",
     ]
     for index, value in enumerate(sample, start=1):
         sheet.cell(row=2, column=index, value=value)
@@ -49,6 +65,7 @@ def build_template(extra_notes=None):
         "Class must match an existing class arm exactly, for example JSS 1A.",
         "Leave Admission Number blank to generate one automatically.",
         "Rows with duplicate admission numbers are skipped, never overwritten.",
+        "House is optional: type a sporting house name such as Grace House and it is assigned (created if new).",
     ]
     for row, text in enumerate(rows, start=1):
         notes.cell(row=row, column=1, value=text)
@@ -117,6 +134,7 @@ def parse_student_file(file_obj):
             "guardian_name": str(value("Guardian Name") or "").strip(),
             "guardian_phone": str(value("Guardian Phone") or "").strip(),
             "address": str(value("Address") or "").strip(),
+            "house": str(value("House") or "").strip(),
         }
         errors = []
         if not data["surname"]:
@@ -174,6 +192,7 @@ def save_import_rows(rows, actor, request=None):
                 gender=data["gender_value"],
                 date_of_birth=data.get("date_of_birth_value"),
                 classroom=data.get("classroom_obj"),
+                house=house_for_name(data.get("house", "")),
                 guardian_name=data["guardian_name"],
                 guardian_phone=data["guardian_phone"],
                 address=data["address"],
@@ -198,7 +217,7 @@ def export_students_workbook(students):
     sheet.title = "Students"
     headers = [
         "Student ID", "Admission Number", "Surname", "First Name", "Middle Name", "Gender",
-        "Date Of Birth", "Class", "Guardian Name", "Guardian Phone", "Status",
+        "Date Of Birth", "Class", "House", "Guardian Name", "Guardian Phone", "Status",
     ]
     for index, header in enumerate(headers, start=1):
         cell = sheet.cell(row=1, column=index, value=header)
@@ -214,6 +233,7 @@ def export_students_workbook(students):
             student.get_gender_display(),
             student.date_of_birth.isoformat() if student.date_of_birth else "",
             student.classroom.display_name if student.classroom else "",
+            student.house.name if student.house else "",
             student.guardian_name,
             student.guardian_phone,
             student.get_status_display(),

@@ -1,3 +1,5 @@
+import re
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
@@ -113,6 +115,43 @@ class ClassSubject(models.Model):
 
     def __str__(self):
         return f"{self.classroom.display_name} — {self.subject.name}"
+
+
+class House(models.Model):
+    """A sporting house (for example Grace House or Praise House).
+
+    The administrator defines how many houses the school has and the
+    colour of each. Students belong to at most one house; the colour
+    follows the house everywhere the student is shown.
+    """
+
+    name = models.CharField(max_length=80, unique=True)
+    color = models.CharField(max_length=7, default="#2563eb", help_text="Hex colour, for example #2563eb.")
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        self.name = (self.name or "").strip()
+        self.color = (self.color or "").strip()
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", self.color):
+            raise ValidationError({"color": "Use a hex colour such as #2563eb."})
+
+    @property
+    def text_color(self):
+        """Readable text colour (white or navy) on this house colour."""
+        value = (self.color or "#2563eb").lstrip("#")
+        try:
+            red, green, blue = (int(value[i : i + 2], 16) for i in (0, 2, 4))
+        except (TypeError, ValueError):
+            return "#ffffff"
+        luminance = 0.299 * red + 0.587 * green + 0.114 * blue
+        return "#0b2545" if luminance > 150 else "#ffffff"
 
 
 class Enrollment(models.Model):

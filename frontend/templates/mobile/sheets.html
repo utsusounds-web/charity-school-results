@@ -55,6 +55,15 @@
     </div>
   {% endif %}
 
+  {% if teacher %}
+    <div class="mobile-card">
+      <div class="notepad" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span class="small muted">Teach another class or subject?</span>
+        <a class="btn btn-outline btn-sm" href="/m/setup/">{% icon "plus" size=14 %} Choose classes &amp; subjects</a>
+      </div>
+    </div>
+  {% endif %}
+
   {% if form_assignments %}
     <div class="section-title">
       <h2>My class folder{{ form_assignments|length|pluralize:"s" }}</h2>
