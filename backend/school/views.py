@@ -21,7 +21,11 @@ from scoring.models import ScoreSheet
 from students.models import Student
 from teachers.models import Teacher
 
-from .services import ip_base_url, mobile_ip_url, mobile_url, qr_png_bytes, server_base_url, valid_media_path
+from .services import (
+    ip_base_url, mobile_ip_url, mobile_join_ip_url, mobile_join_url, mobile_url,
+    qr_png_bytes, server_base_url, teacher_share_text, teacher_share_url,
+    valid_media_path,
+)
 
 
 @staff_required
@@ -79,6 +83,12 @@ def dashboard(request):
             "active_term": active_term,
             "is_configured": school.is_configured,
             "teacher_url": mobile_url(request),
+            "teacher_join_url": mobile_join_url(request),
+            "teacher_join_ip_url": mobile_join_ip_url(),
+            "teacher_share_url": teacher_share_url(request, school),
+            "teacher_share_text": teacher_share_text(
+                school.name, teacher_share_url(request, school)
+            ),
             "setup_steps": setup_steps,
             "setup_remaining": setup_total - setup_done,
             "setup_total": setup_total,
@@ -314,6 +324,8 @@ def grading_view(request):
 
 @staff_required
 def connect_view(request):
+    school = SchoolSettings.get()
+    share_url = teacher_share_url(request, school)
     base = server_base_url(request)
     active_cutoff = timezone.now()
     active_sessions = Session.objects.filter(expire_date__gt=active_cutoff).count()
@@ -327,6 +339,10 @@ def connect_view(request):
             "mobile_url": mobile_url(request),
             "ip_url": ip_base_url(),
             "mobile_ip_url": mobile_ip_url(),
+            "join_url": mobile_join_url(request),
+            "join_ip_url": mobile_join_ip_url(),
+            "share_url": share_url,
+            "share_text": teacher_share_text(school.name, share_url),
             "active_sessions": active_sessions,
             "qr_url": "/qr.png",
             "https_enabled": settings.USE_HTTPS,

@@ -98,13 +98,13 @@ class BulkStudentTests(BaseSchoolTest):
         self.assertEqual(response.url, "/students/add-many/done/")
         self.assertEqual(Student.objects.count(), 1)
         student = Student.objects.get()
-        self.assertEqual(student.first_name, "Ada")
+        self.assertEqual(student.first_name, "ADA")
         self.assertEqual(student.classroom, self.classroom)
         self.assertTrue(student.student_id.startswith("SR/"))
         self.assertEqual(student.enrollments.get(session=self.session).classroom, self.classroom)
 
         done = self.client.get("/students/add-many/done/")
-        self.assertContains(done, "Ada")
+        self.assertContains(done, "ADA")
         self.assertContains(done, "Choose a gender")
 
         # The result is shown once, then the page redirects back to the grid.
@@ -367,6 +367,28 @@ class HelpAndDashboardTests(BaseSchoolTest):
         self.assertContains(page, "Teacher sign-up")
         self.assertContains(page, "New teacher? Create your account")
 
+    def test_shareable_join_links_and_qr(self):
+        school = SchoolSettings.get()
+        school.teacher_signup_code_hash = hash_code("SHARECODE")
+        school.save(update_fields=["teacher_signup_code_hash", "updated_at"])
+        self.client.force_login(self.admin)
+
+        connect = self.client.get("/connect/")
+        self.assertContains(connect, "Copy link")
+        self.assertContains(connect, "WhatsApp")
+        self.assertContains(connect, "data-share-link")
+        self.assertTrue(connect.context["share_url"].endswith("/m/join/"))
+        self.assertTrue(connect.context["join_ip_url"].endswith("/m/join/"))
+        self.assertIn(connect.context["share_url"], connect.context["share_text"])
+
+        dashboard = self.client.get("/")
+        self.assertContains(dashboard, "data-copy-link")
+        self.assertContains(dashboard, "WhatsApp")
+
+        qr = self.client.get("/qr.png?target=https%3A%2F%2Fexample.test%2Fm%2Fjoin%2F")
+        self.assertEqual(qr.status_code, 200)
+        self.assertTrue(qr.content.startswith(b"\x89PNG"))
+
 
 class MobileAccountTests(BaseSchoolTest):
     def test_password_change_rejects_wrong_current_password(self):
@@ -465,7 +487,7 @@ class SignUpTests(BaseSchoolTest):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/m/setup/")
 
-        teacher = Teacher.objects.get(user__first_name="Amaka")
+        teacher = Teacher.objects.get(user__first_name="AMAKA")
         self.assertEqual(teacher.user.username, "amaka.nwosu")
         self.assertTrue(teacher.user.check_password("Passw0rd123!"))
         self.assertEqual(teacher.phone, "08031234567")
@@ -631,7 +653,7 @@ class FormFolderTests(BaseSchoolTest):
         folder = self.client.get(self.folder_url)
         self.assertEqual(folder.status_code, 200)
         self.assertContains(folder, "Mathematics")
-        self.assertContains(folder, "Okafor Ada")
+        self.assertContains(folder, "OKAFOR ADA")
 
         sheet = self.client.get(self.student_url)
         self.assertEqual(sheet.status_code, 200)
@@ -685,7 +707,7 @@ class FormFolderTests(BaseSchoolTest):
         self.assertEqual(summary.principal_remark, "Keep it up next term.")
 
         entry = AuditLog.objects.get(action="result.remarks_updated")
-        self.assertEqual(entry.detail["student"], "Ada Okafor")
+        self.assertEqual(entry.detail["student"], "ADA OKAFOR")
         self.assertEqual(entry.detail["after"]["present"], 18)
 
     def test_impossible_attendance_is_refused(self):
@@ -1072,7 +1094,7 @@ class CherithProfileTests(TestCase):
         self.assertIn("09167266159", school.phone)
         self.assertEqual(school.email, "utsusounds@gmail.com")
         self.assertEqual(school.motto, "Catch Them Young")
-        self.assertEqual(school.principal_name, "Mrs Chinelu Adeleke")
+        self.assertEqual(school.principal_name, "MRS CHINELU ADELEKE")
         self.assertEqual(str(school.next_term_begins), "2027-01-11")
         self.assertIn("private to the student", school.report_footer_note)
         self.assertFalse(school.is_configured)
@@ -1113,7 +1135,7 @@ class CherithProfileTests(TestCase):
         self.assertContains(response, "already set up")
         self.assertContains(response, "CHERITH SCHOOLS")
         self.assertContains(response, "Catch Them Young")
-        self.assertContains(response, "Mrs Chinelu Adeleke")
+        self.assertContains(response, "MRS CHINELU ADELEKE")
         self.assertContains(response, "09167266159")
         self.assertContains(response, "/static/img/cherith-logo.png")
         # The school is never asked to re-enter its own identity.
@@ -1158,3 +1180,44 @@ class CherithProfileTests(TestCase):
             set(AssessmentCategory.objects.values_list("name", flat=True)),
             {"First CA", "Second CA", "Classwork", "Project", "Examination"},
         )
+
+
+class UppercaseNameTests(BaseSchoolTest):
+    def test_student_and_guardian_names_are_stored_and_shown_uppercase(self):
+        student = Student.objects.create(
+            first_name="adaeze", middle_name="grace", surname="okafor",
+            gender="F", classroom=self.classroom, guardian_name="mr okafor",
+        )
+        student.refresh_from_db()
+        self.assertEqual(student.first_name, "ADAEZE")
+        self.assertEqual(student.surname, "OKAFOR")
+        self.assertEqual(student.guardian_name, "MR OKAFOR")
+        self.assertEqual(student.full_name, "ADAEZE GRACE OKAFOR")
+        self.assertEqual(student.formal_name, "OKAFOR ADAEZE GRACE")
+
+    def test_teacher_and_user_names_are_uppercase(self):
+        teacher = create_teacher(
+            first_name="funke", last_name="adeyemi", username="funke.test",
+            password="Passw0rd123!",
+        )
+        teacher.user.refresh_from_db()
+        self.assertEqual(teacher.user.first_name, "FUNKE")
+        self.assertEqual(teacher.user.last_name, "ADEYEMI")
+        self.assertEqual(teacher.user.get_full_name(), "FUNKE ADEYEMI")
+        self.assertEqual(teacher.full_name, "FUNKE ADEYEMI")
+
+    def test_principal_name_is_uppercase(self):
+        school = SchoolSettings.get()
+        school.principal_name = "Mrs Chinelu Adeleke"
+        school.save(update_fields=["principal_name"])
+        school.refresh_from_db()
+        self.assertEqual(school.principal_name, "MRS CHINELU ADELEKE")
+
+    def test_existing_mixed_case_names_display_uppercase(self):
+        # Bypass save() normalisation to simulate an older stored record.
+        User.objects.filter(pk=self.teacher.user.pk).update(first_name="Tunde")
+        self.teacher.user.refresh_from_db()
+        self.assertEqual(self.teacher.user.get_full_name(), "TUNDE BELLO")
+        self.client.force_login(self.teacher.user)
+        response = self.client.get("/m/")
+        self.assertContains(response, "TUNDE")

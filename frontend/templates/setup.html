@@ -29,7 +29,7 @@
           <p style="margin:0 0 4px"><strong>{{ profile.name }}</strong> — “{{ profile.motto }}”</p>
           <p class="small muted" style="margin:0 0 4px">{{ profile.address }}<br>
           {{ profile.phone }} · {{ profile.email }}</p>
-          <p class="small muted" style="margin:0">Principal: {{ profile.principal_name }}</p>
+          <p class="small muted" style="margin:0">Principal: {{ profile.principal_name|upper }}</p>
         </div>
       </div>
       <p class="help" style="margin-top:10px">These details and the school crest come from the school’s website and are already in place — there is nothing to type here. You can change any of them later under Settings.</p>

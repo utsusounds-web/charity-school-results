@@ -377,7 +377,7 @@ def render_report_pdf(summary):
             [
                 Paragraph("Class teacher's signature", label_style),
                 Paragraph(
-                    (school.principal_name or "Principal") + " - Principal's signature",
+                    (school.principal_name or "Principal").upper() + " - Principal's signature",
                     label_style,
                 ),
             ],

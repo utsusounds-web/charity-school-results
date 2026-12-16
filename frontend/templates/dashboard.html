@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Good day, {{ request.user.first_name|default:request.user.username }}</h1>
+    <h1>Good day, {{ request.user.first_name|upper|default:request.user.username }}</h1>
     <p>Live figures from the school database{% if active_term %} for {{ active_term.name }}, {{ active_term.session.name }}{% endif %}.</p>
   </div>
   <div class="btn-row">
@@ -138,9 +138,15 @@
     <div class="card">
       <div class="card-head"><h2>Connection</h2><span class="badge badge-active">Offline LAN</span></div>
       <div class="card-body">
-        <p class="small muted">Teachers join the school Wi-Fi and scan this code once.</p>
-        <div class="qr-box mb-2"><img src="/qr.png" alt="Teacher connection QR code"></div>
-        <p class="url-box small mb-1">{{ teacher_url }}</p>
+        <p class="small muted">Share this link or QR code with teachers nearby. Anyone on the school Wi-Fi can open it and join.</p>
+        <div class="qr-box mb-2"><img src="/qr.png?target={{ teacher_share_url|urlencode }}" alt="Teacher connection QR code"></div>
+        <p class="url-box small mb-1">{{ teacher_share_url }}</p>
+        <div class="btn-row mb-2">
+          <button type="button" class="btn btn-outline btn-sm" data-copy-link="{{ teacher_share_url }}">{% icon "copy" size=14 %} Copy link</button>
+          <button type="button" class="btn btn-outline btn-sm" data-share-link data-share-title="CHERITH SCHOOLS teacher portal" data-share-text="{{ teacher_share_text }}" data-share-url="{{ teacher_share_url }}">{% icon "share" size=14 %} Share</button>
+          <a class="btn btn-outline btn-sm" href="https://wa.me/?text={{ teacher_share_text|urlencode }}" target="_blank" rel="noopener">{% icon "message" size=14 %} WhatsApp</a>
+        </div>
+        <p class="small muted mb-2">Portal: <span class="code">{{ teacher_url }}</span><br>If the school name does not open on a phone, share the numeric link instead: <span class="code">{{ teacher_join_ip_url }}</span></p>
         <a class="btn btn-outline btn-sm" href="/connect/">Connection settings &amp; instructions</a>
       </div>
     </div>
@@ -168,3 +174,4 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/share.js' %}"></script>{% endblock %}

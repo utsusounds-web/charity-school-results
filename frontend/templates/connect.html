@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui %}
+{% extends "base.html" %}{% load static ui %}
 {% block title %}LAN connection · {{ school.name }}{% endblock %}
 {% block page_title %}LAN connection{% endblock %}
 {% block crumbs %}System · Teacher access{% endblock %}
@@ -10,13 +10,19 @@
   <div class="card">
     <div class="card-head"><h2>Connection QR code</h2><span class="badge {% if https_enabled %}badge-approved{% else %}badge-info{% endif %}">{% if https_enabled %}HTTPS{% else %}HTTP{% endif %}</span></div>
     <div class="card-body center">
-      <div class="qr-box"><img src="/qr.png" alt="QR code to open the teacher portal"></div>
-      <p class="url-box mt-2">{{ mobile_url }}</p>
-      <p class="small muted">Scan with a phone camera while connected to the school Wi-Fi.</p>
+      <div class="qr-box"><img src="/qr.png?target={{ share_url|urlencode }}" alt="QR code to open the teacher portal"></div>
+      <p class="url-box mt-2">{{ share_url }}</p>
+      <p class="small muted">Scan with a phone camera, copy the link, or share it — anyone on the school Wi-Fi nearby can open it and join.</p>
       <div class="btn-row" style="justify-content:center">
-        <a class="btn btn-outline btn-sm" href="/qr.png" download="schoolresult-connection.png">{% icon "download" %} Download QR</a>
+        <button type="button" class="btn btn-sm" data-copy-link="{{ share_url }}">{% icon "copy" size=14 %} Copy link</button>
+        <button type="button" class="btn btn-outline btn-sm" data-share-link data-share-title="CHERITH SCHOOLS teacher portal" data-share-text="{{ share_text }}" data-share-url="{{ share_url }}">{% icon "share" size=14 %} Share</button>
+        <a class="btn btn-outline btn-sm" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener">{% icon "message" size=14 %} WhatsApp</a>
+        <a class="btn btn-outline btn-sm" href="/qr.png?target={{ share_url|urlencode }}" download="cherith-school-connection.png">{% icon "download" %} Download QR</a>
         <a class="btn btn-outline btn-sm" href="{{ mobile_url }}" target="_blank" rel="noopener">{% icon "external" %} Test connection</a>
       </div>
+      <p class="small muted mt-2">If the school name does not resolve on a phone, use this numeric link (or its QR below): <span class="code">{{ join_ip_url }}</span>
+      <button type="button" class="btn btn-outline btn-sm" data-copy-link="{{ join_ip_url }}">Copy IP link</button></p>
+      <div class="qr-box mt-2"><img src="/qr.png?target={{ join_ip_url|urlencode }}" alt="QR code for the numeric teacher join address" style="max-width:150px"></div>
     </div>
   </div>
 
@@ -26,8 +32,8 @@
       <div class="card-body">
         <ol style="padding-left:18px;margin:0">
           <li class="mb-2"><strong>Join the school Wi-Fi.</strong><div class="small muted">The phone must be on the same router/network as this computer.</div></li>
-          <li class="mb-2"><strong>Scan the QR code or type the address.</strong><div class="small muted code">{{ mobile_url }}</div>
-            <div class="small muted mt-1">If the school name does not resolve on a phone, type the numeric address instead: <span class="code">{{ mobile_ip_url }}</span></div></li>
+          <li class="mb-2"><strong>Scan the QR code, copy the shared link, or type the address.</strong><div class="small muted code">{{ share_url }}</div>
+            <div class="small muted mt-1">If the school name does not resolve on a phone, use the numeric link instead: <span class="code">{{ join_ip_url }}</span></div></li>
           <li class="mb-2"><strong>Sign in — or create the account.</strong><div class="small muted">If teacher sign-up is on, tap <strong>New teacher? Create your account</strong>, type the school sign-up code, then tick every class and subject taught. A record sheet is created for each subject at once.</div></li>
           <li class="mb-2"><strong>Form teachers</strong> type the class code to open the class folder; every subject result arrives there automatically.</li>
           <li><strong>Install to home screen</strong> (optional). The teacher portal is a PWA and keeps unsent scores if the connection drops.</li>
@@ -83,3 +89,4 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/share.js' %}"></script>{% endblock %}

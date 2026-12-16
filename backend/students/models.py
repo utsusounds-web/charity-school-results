@@ -62,11 +62,15 @@ class Student(models.Model):
 
     @property
     def full_name(self):
-        return " ".join(part for part in [self.first_name, self.middle_name, self.surname] if part)
+        return " ".join(
+            part for part in [self.first_name, self.middle_name, self.surname] if part
+        ).upper()
 
     @property
     def formal_name(self):
-        return " ".join(part for part in [self.surname, self.first_name, self.middle_name] if part)
+        return " ".join(
+            part for part in [self.surname, self.first_name, self.middle_name] if part
+        ).upper()
 
     @property
     def initials(self):
@@ -82,6 +86,10 @@ class Student(models.Model):
         )
 
     def save(self, *args, **kwargs):
+        self.first_name = (self.first_name or "").strip().upper()
+        self.middle_name = (self.middle_name or "").strip().upper()
+        self.surname = (self.surname or "").strip().upper()
+        self.guardian_name = (self.guardian_name or "").strip().upper()
         year = (self.admission_date or timezone.localdate()).year
         if not self.student_id or not self.admission_number:
             number = IDSequence.next_value(f"student-{year}")

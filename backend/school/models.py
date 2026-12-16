@@ -45,6 +45,7 @@ class SchoolSettings(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1
+        self.principal_name = (self.principal_name or "").strip().upper()
         super().save(*args, **kwargs)
 
 

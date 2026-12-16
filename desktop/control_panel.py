@@ -28,7 +28,6 @@ BLUE = "#2563eb"
 PAPER = "#f4f6f9"
 INK = "#0f172a"
 MUTED = "#5b6b7f"
-GREEN = "#0f6b3b"
 RED = "#9c1c14"
 
 
@@ -282,6 +281,7 @@ class Panel(tk.Tk):
         ttk.Button(actions, text="Stop server", style="Ghost.TButton", command=self.stop_server).pack(side="left", padx=8)
         ttk.Button(actions, text="Restart", style="Ghost.TButton", command=self.restart_server).pack(side="left", padx=8)
         ttk.Button(actions, text="Teacher QR", style="Gold.TButton", command=self.show_qr).pack(side="left", padx=8)
+        ttk.Button(actions, text="Copy join link", style="Ghost.TButton", command=lambda: self._copy_link(base_url() + "/m/join/", "Teacher join link")).pack(side="left", padx=8)
         ttk.Button(actions, text="Open app", style="Ghost.TButton", command=self.open_app).pack(side="left", padx=8)
         ttk.Button(actions, text="Backup now", style="Ghost.TButton", command=self.backup_now).pack(side="right")
 
@@ -439,6 +439,12 @@ class Panel(tk.Tk):
 
         webbrowser.open(base_url() + "/")
 
+    def _copy_link(self, text, label):
+        self.clipboard_clear()
+        self.clipboard_append(text)
+        self.update()
+        messagebox.showinfo("Copied", f"{label} copied:\n{text}")
+
     def show_qr(self):
         try:
             import qrcode
@@ -472,6 +478,16 @@ class Panel(tk.Tk):
             bg="#ffffff", fg=MUTED, font=("Segoe UI", 8), justify="center", wraplength=340,
         ).pack(pady=(8, 12))
         ttk.Button(frame, text="Open certificate folder", command=lambda: open_path(CERT_DIR)).pack()
+        copy_row = tk.Frame(frame, bg="#ffffff")
+        copy_row.pack(pady=(10, 0))
+        ttk.Button(
+            copy_row, text="Copy join link",
+            command=lambda: self._copy_link(base_url() + "/m/join/", "Teacher join link"),
+        ).pack(side="left", padx=(0, 8))
+        ttk.Button(
+            copy_row, text="Copy portal link",
+            command=lambda: self._copy_link(base_url() + "/m/", "Teacher portal link"),
+        ).pack(side="left")
         self.qr_window = window
 
     def backup_now(self):

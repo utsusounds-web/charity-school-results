@@ -117,7 +117,7 @@
 
   <div class="report-sign">
     <div>Class teacher's signature<span>Date: ____________________</span></div>
-    <div>{% if school.principal_name %}{{ school.principal_name }} · {% endif %}Principal's signature<span>Date: ____________________</span></div>
+    <div>{% if school.principal_name %}{{ school.principal_name|upper }} · {% endif %}Principal's signature<span>Date: ____________________</span></div>
   </div>
 
   <div class="report-footer-note">{{ school.report_footer_note }}</div>

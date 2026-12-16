@@ -67,6 +67,31 @@ def mobile_ip_url():
     return ip_base_url() + "/m/"
 
 
+def mobile_join_url(request=None):
+    """Direct link where a new teacher creates an account."""
+    return server_base_url(request) + "/m/join/"
+
+
+def mobile_join_ip_url():
+    return ip_base_url() + "/m/join/"
+
+
+def teacher_share_url(request, school):
+    """Best link to hand a teacher nearby: the join page when self
+    registration is on, otherwise the portal sign-in page."""
+    if getattr(school, "teacher_signup_code_hash", ""):
+        return mobile_join_url(request)
+    return mobile_url(request)
+
+
+def teacher_share_text(school_name, url):
+    name = (school_name or "").strip() or "CHERITH SCHOOLS"
+    return (
+        f"Join {name} teacher portal: connect to the school Wi-Fi, then open {url}. "
+        "Ask the school administrator privately for the sign-up code or your account login."
+    )
+
+
 def qr_png_bytes(data):
     import io
 

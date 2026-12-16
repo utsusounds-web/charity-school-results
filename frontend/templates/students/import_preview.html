@@ -20,7 +20,7 @@
         {% for row in rows %}
           <tr>
             <td class="tabular">{{ row.row }}</td>
-            <td class="name">{{ row.surname }} {{ row.first_name }}</td>
+            <td class="name">{{ row.surname|upper }} {{ row.first_name|upper }}</td>
             <td class="tabular">{{ row.admission_number|default:"auto" }}</td>
             <td>{{ row.classroom|default:"—" }}</td>
             <td>

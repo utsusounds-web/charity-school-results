@@ -3,7 +3,7 @@
 {% block top %}
   <header class="mobile-top">
     <div class="row">
-      <span class="back">{{ greeting }}, {{ request.user.first_name|default:request.user.username }}</span>
+      <span class="back">{{ greeting }}, {{ request.user.first_name|upper|default:request.user.username }}</span>
       <span class="pill-online" data-net-pill>Online</span>
     </div>
     <h1>{{ school.name|default:app_name }}</h1>

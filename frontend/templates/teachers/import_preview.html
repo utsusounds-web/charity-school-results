@@ -19,7 +19,7 @@
         {% for row in rows %}
           <tr>
             <td class="tabular">{{ row.row }}</td>
-            <td class="name">{{ row.first_name }} {{ row.last_name }}</td>
+            <td class="name">{{ row.first_name|upper }} {{ row.last_name|upper }}</td>
             <td class="tabular">{{ row.username }}</td>
             <td>{% if not row.errors %}<span class="badge badge-approved">Ready</span>{% else %}<span class="badge badge-draft">Error</span><div class="small muted">{{ row.errors|join:" " }}</div>{% endif %}</td>
           </tr>

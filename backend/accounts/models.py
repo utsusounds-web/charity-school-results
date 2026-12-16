@@ -15,6 +15,15 @@ class User(AbstractUser):
     class Meta:
         ordering = ["first_name", "last_name", "username"]
 
+    def get_full_name(self):
+        full = super().get_full_name().strip()
+        return full.upper() if full else ""
+
+    def save(self, *args, **kwargs):
+        self.first_name = (self.first_name or "").strip().upper()
+        self.last_name = (self.last_name or "").strip().upper()
+        super().save(*args, **kwargs)
+
     @property
     def display_name(self):
         return self.get_full_name() or self.username
