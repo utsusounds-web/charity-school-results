@@ -32,7 +32,7 @@
 .assignment-card .meta.left { justify-content: flex-start; margin-top: 2px; }
 .assignment-card { text-decoration: none; }
 .progress { height: 7px; background: #eef2f7; border-radius: 999px; overflow: hidden; margin: 12px 0 7px; }
-.progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--green)); border-radius: 999px; }
+.progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--blue-strong)); border-radius: 999px; }
 
 .sheet-toolbar {
   display: flex;

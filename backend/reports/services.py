@@ -26,7 +26,7 @@ from results.models import SubjectResult
 from school.models import SchoolSettings, get_default_scale
 
 NAVY = colors.HexColor("#0b2545")
-TEAL = colors.HexColor("#0f766e")
+BLUE = colors.HexColor("#2563eb")
 GOLD = colors.HexColor("#c9a227")
 LINE = colors.HexColor("#cbd5e1")
 SOFT = colors.HexColor("#eef2f7")

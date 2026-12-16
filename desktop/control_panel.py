@@ -24,7 +24,7 @@ from tools.tls_proxy import probe_https  # noqa: E402
 NAVY = "#0b2545"
 NAVY_SOFT = "#173a63"
 GOLD = "#c9a227"
-TEAL = "#0f766e"
+BLUE = "#2563eb"
 PAPER = "#f4f6f9"
 INK = "#0f172a"
 MUTED = "#5b6b7f"
@@ -265,7 +265,7 @@ class Panel(tk.Tk):
         self.status_text.pack(side="left")
         self.status_detail = tk.Label(status_card, text="", bg="#ffffff", fg=MUTED, font=("Segoe UI", 9))
         self.status_detail.pack(side="left", padx=14)
-        self.status_url = tk.Label(status_card, text=base_url() + "/", bg="#ffffff", fg=TEAL, font=("Consolas", 10, "bold"))
+        self.status_url = tk.Label(status_card, text=base_url() + "/", bg="#ffffff", fg=BLUE, font=("Consolas", 10, "bold"))
         self.status_url.pack(side="right", padx=22)
 
         metrics = tk.Frame(main, bg=PAPER)
@@ -321,7 +321,7 @@ class Panel(tk.Tk):
     def refresh(self):
         healthy = health()
         if healthy:
-            self.status_dot.itemconfigure(self.status_dot_id, fill="#15803d")
+            self.status_dot.itemconfigure(self.status_dot_id, fill="#1d4ed8")
             self.status_text.configure(text="Server running")
             self.status_detail.configure(
                 text=f"Database {healthy.get('database', '?')} · configured {str(healthy.get('configured')).lower()} · {healthy.get('version', '')}"
@@ -353,7 +353,7 @@ class Panel(tk.Tk):
         try:
             healthy = health()
             if healthy:
-                self.status_dot.itemconfigure(self.status_dot_id, fill="#15803d")
+                self.status_dot.itemconfigure(self.status_dot_id, fill="#1d4ed8")
                 self.status_text.configure(text="Server running")
                 self.status_detail.configure(
                     text=f"Database {healthy.get('database', '?')} · configured {str(healthy.get('configured')).lower()} · {healthy.get('version', '')}"
@@ -464,7 +464,7 @@ class Panel(tk.Tk):
         qr_label = tk.Label(frame, image=photo, bg="#ffffff")
         qr_label.image = photo
         qr_label.pack()
-        tk.Label(frame, text=target, bg="#ffffff", fg=TEAL, font=("Consolas", 10, "bold")).pack(pady=(12, 2))
+        tk.Label(frame, text=target, bg="#ffffff", fg=BLUE, font=("Consolas", 10, "bold")).pack(pady=(12, 2))
         tk.Label(
             frame,
             text="If the phone warns about the certificate, install the CHERITH SCHOOLS CA from the server's data folder.\n"

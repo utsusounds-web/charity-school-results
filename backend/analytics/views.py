@@ -7,7 +7,7 @@ from results.models import ResultSummary, SubjectResult
 from school.models import get_default_scale
 
 PASS_MARK = 40
-PALETTE = ["#0b2545", "#0f766e", "#c9a227", "#2563eb", "#7c3aed", "#dc2626", "#0891b2", "#65a30d"]
+PALETTE = ["#0b2545", "#2563eb", "#c9a227", "#2563eb", "#7c3aed", "#dc2626", "#0891b2", "#0ea5e9"]
 
 
 def _visible_terms():

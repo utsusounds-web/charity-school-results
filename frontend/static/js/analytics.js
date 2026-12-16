@@ -4,7 +4,7 @@
   if (!node || typeof Chart === "undefined") return;
   var data;
   try { data = JSON.parse(node.textContent || "{}"); } catch (e) { return; }
-  var palette = data.palette || ["#0b2545", "#0f766e", "#c9a227"];
+  var palette = data.palette || ["#0b2545", "#2563eb", "#c9a227"];
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
   Chart.defaults.color = "#475569";
   var grid = { color: "#e2e8f0" };
@@ -92,7 +92,7 @@
         label: "Average %",
         data: trend.averages,
         borderColor: palette[1],
-        backgroundColor: "rgba(15,118,110,.14)",
+        backgroundColor: "rgba(37,99,235,.14)",
         fill: true,
         tension: 0.35,
         pointBackgroundColor: palette[1],
