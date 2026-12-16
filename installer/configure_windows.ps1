@@ -18,10 +18,16 @@ try {
         throw "Could not create the CHERITH SCHOOLS firewall rule."
     }
 
-    & schtasks.exe /Create /TN "SchoolResult Server" /SC ONLOGON /RL HIGHEST /TR "`"$exe`" --server" /F | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not create the CHERITH SCHOOLS auto-start task (schtasks exit $LASTEXITCODE)." }
-    & schtasks.exe /Create /TN "SchoolResult Daily Backup" /SC DAILY /ST 20:00 /RL HIGHEST /TR "`"$exe`" --backup" /F | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not create the daily backup task (schtasks exit $LASTEXITCODE)." }
+    # Use the ScheduledTasks cmdlets rather than schtasks.exe: passing the
+    # quoted executable path through schtasks from PowerShell 5.1 is
+    # unreliable and failed with "unspecified error" on a real machine.
+    $principal = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$env:USERNAME" -LogonType Interactive -RunLevel Highest
+    $serverAction = New-ScheduledTaskAction -Execute $exe -Argument "--server"
+    $serverTrigger = New-ScheduledTaskTrigger -AtLogOn
+    Register-ScheduledTask -TaskName "SchoolResult Server" -Action $serverAction -Trigger $serverTrigger -Principal $principal -Force | Out-Null
+    $backupAction = New-ScheduledTaskAction -Execute $exe -Argument "--backup"
+    $backupTrigger = New-ScheduledTaskTrigger -Daily -At "20:00"
+    Register-ScheduledTask -TaskName "SchoolResult Daily Backup" -Action $backupAction -Trigger $backupTrigger -Principal $principal -Force | Out-Null
 
     $ca = Join-Path $base "certs\schoolresult-ca.crt"
     if (Test-Path $ca) {
@@ -38,8 +44,7 @@ try {
         Add-Content -Path $hosts -Value "`r`n127.0.0.1 schoolresult.local # CHERITH SCHOOLS"
     }
 
-    & schtasks.exe /Run /TN "SchoolResult Server" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not start the CHERITH SCHOOLS server task (schtasks exit $LASTEXITCODE)." }
+    Start-ScheduledTask -TaskName "SchoolResult Server"
     Write-Host "Windows firewall, certificate trust, auto-start and daily backup are configured."
 }
 catch {
